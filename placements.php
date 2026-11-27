@@ -760,9 +760,11 @@ $offersCount = getSetting('offers_count', '1,500+');
             </div>
 
             <div class="col-12 col-md-6 col-lg-3 reveal">
-                <div class="text-danger mb-3"><i class="fas fa-comments fa-2x"></i></div>
-                <h4 class="h6 fw-bold text-navy mb-2">Soft Skills &amp; Grooming</h4>
-                <p class="text-muted small mb-0">Executive communication, email etiquette, presentation skills, LinkedIn personal branding, and body language.</p>
+                <div class="pillar-card">
+                    <div class="text-danger mb-3"><i class="fas fa-comments fa-2x"></i></div>
+                    <h4 class="h6 fw-bold text-navy mb-2">Soft Skills &amp; Grooming</h4>
+                    <p class="text-muted small mb-0">Executive communication, email etiquette, presentation skills, LinkedIn personal branding, and body language.</p>
+                </div>
             </div>
 
             <div class="col-12 col-md-6 col-lg-3 reveal">

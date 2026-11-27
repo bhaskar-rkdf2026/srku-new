@@ -273,7 +273,7 @@ $deptInfo = getDepartmentBySlug($course['dept_slug'] ?: $course['department']);
                             <div class="fw-bold text-navy fs-6"><?php echo sanitize($course['duration']); ?></div>
                         </div>
                         <div class="col">
-                            <div class="small text-muted mb-1"><i class="fas fa-graduation-cap text-danger me-1"></i> Degree Level</div>
+                            <div class="small text-muted mb-1"><i class="fas fa-graduation-cap text-danger me-1"></i> Programme Level</div>
                             <div class="fw-bold text-navy fs-6"><?php echo sanitize($courseBadgeLabel); ?></div>
                         </div>
                         <div class="col">
@@ -289,7 +289,7 @@ $deptInfo = getDepartmentBySlug($course['dept_slug'] ?: $course['department']);
 
                 <!-- Programme Overview -->
                 <div class="card p-4 p-md-5 border-0 shadow-sm rounded-4 mb-4 bg-white border">
-                    <h2 class="text-maroon fw-bold mb-3"><i class="fas fa-info-circle text-danger me-2"></i> Degree Overview &amp; Academic Objectives</h2>
+                    <h2 class="text-maroon fw-bold mb-3"><i class="fas fa-info-circle text-danger me-2"></i> Programme Overview &amp; Academic Objectives</h2>
                     <p class="text-dark lead fs-6" style="line-height:1.85;">
                         <?php echo nl2br(sanitize($course['description'] ?: 'The ' . $course['course_name'] . ' at Sarvepalli Radhakrishnan University is designed in close consultation with industry stalwarts and apex academic councils, focusing on theoretical foundations, cutting-edge practical training, and multi-disciplinary research.')); ?>
                     </p>
@@ -480,7 +480,7 @@ $deptInfo = getDepartmentBySlug($course['dept_slug'] ?: $course['department']);
                 <!-- Related Courses Widget -->
                 <?php if (!empty($relatedCourses)): ?>
                     <div class="card p-4 border-0 shadow-sm rounded-4 mb-4 bg-white border">
-                        <h5 class="fw-bold text-navy mb-3 pb-2 border-bottom"><i class="fas fa-layer-group text-danger me-2"></i> Related Degree Offerings</h5>
+                        <h5 class="fw-bold text-navy mb-3 pb-2 border-bottom"><i class="fas fa-layer-group text-danger me-2"></i> Related Academic Programmes</h5>
                         <div class="d-flex flex-column gap-2">
                             <?php foreach ($relatedCourses as $rc): 
                                 if ($rc['id'] == $course['id']) continue;

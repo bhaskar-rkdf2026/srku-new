@@ -102,7 +102,7 @@ $departments = getDepartments(true);
             <div class="d-flex justify-content-center mt-4 pt-3 border-top">
                 <div class="level-pill-wrapper" id="levelQuickPills">
                     <button type="button" class="btn level-pill-btn <?php echo $isAll ? 'active' : ''; ?>" data-level="" onclick="setLevelFilter('')">
-                        <i class="fas fa-th-large me-1"></i> All Degrees
+                        <i class="fas fa-th-large me-1"></i> All Programmes
                     </button>
                     <button type="button" class="btn level-pill-btn <?php echo $isUG ? 'active' : ''; ?>" data-level="UG" onclick="setLevelFilter('UG')">
                         <i class="fas fa-user-graduate me-1 text-danger"></i> Undergraduate (UG)
@@ -187,17 +187,33 @@ $departments = getDepartments(true);
                                     </a>
                                 </h3>
 
-                                <!-- Specializations Pill -->
+                                <!-- Specializations / Programme Type Pill -->
                                 <?php if (!empty($specs)): ?>
                                     <div class="mb-3">
                                         <span class="course-spec-badge">
                                             <i class="fas fa-layer-group text-warning me-1"></i> Specializations &amp; Tracks Available
                                         </span>
                                     </div>
-                                <?php else: ?>
+                                <?php else: 
+                                    $cLevelLower = strtolower(trim($c['level'] ?? ''));
+                                    $cNameLower = strtolower(trim($c['course_name'] ?? ''));
+                                    if ($cLevelLower === 'diploma' || strpos($cNameLower, 'diploma') !== false || strpos($cNameLower, 'polytechnic') !== false || strpos($cNameLower, 'certificate') !== false || strpos($cNameLower, 'd.') !== false) {
+                                        $progType = 'Diploma Programme';
+                                        $progIcon = 'fas fa-certificate';
+                                    } elseif ($cLevelLower === 'doctorate' || strpos($cNameLower, 'ph.d') !== false || strpos($cNameLower, 'doctor') !== false) {
+                                        $progType = 'Doctoral Programme';
+                                        $progIcon = 'fas fa-graduation-cap';
+                                    } elseif ($cLevelLower === 'pg') {
+                                        $progType = 'Postgraduate Programme';
+                                        $progIcon = 'fas fa-award';
+                                    } else {
+                                        $progType = 'Degree Programme';
+                                        $progIcon = 'fas fa-award';
+                                    }
+                                ?>
                                     <div class="mb-3">
                                         <span class="course-spec-badge course-spec-badge-general">
-                                            <i class="fas fa-award text-secondary me-1"></i> Degree Programme
+                                            <i class="<?php echo $progIcon; ?> text-secondary me-1"></i> <?php echo $progType; ?>
                                         </span>
                                     </div>
                                 <?php endif; ?>
