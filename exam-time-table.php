@@ -47,8 +47,17 @@ foreach ($dbTimetables as $t) {
         }
     }
 
+    $sortText = ($t['course_title'] ?? '') . ' ' . ($t['details'] ?? '') . ' ' . ($t['filename'] ?? '');
+    $sortYear = 0;
+    if (preg_match_all('/\b(20[1-3][0-9])\b/', $sortText, $ym)) {
+        $sortYear = max(array_map('intval', $ym[1]));
+    } elseif (preg_match_all('/(?:^|[^0-9])(2[0-9])-(2[0-9])(?:[^0-9]|$)/', $sortText, $ym2)) {
+        $sortYear = 2000 + max(array_map('intval', $ym2[2]));
+    }
+
     $rawCategories[$cat][] = [
-        'id' => $t['id'],
+        'id' => (int)$t['id'],
+        'sort_year' => $sortYear,
         'course' => $t['course_title'],
         'details' => $t['details'] ?? 'Official Semester Examination Schedule',
         'url' => $pdfUrl,
@@ -58,13 +67,24 @@ foreach ($dbTimetables as $t) {
     ];
 }
 
+// Sort each category in descending order (latest year & newest record on top)
+foreach ($rawCategories as $catName => &$catItems) {
+    usort($catItems, function($a, $b) {
+        if ($b['sort_year'] !== $a['sort_year']) {
+            return $b['sort_year'] <=> $a['sort_year'];
+        }
+        return $b['id'] <=> $a['id'];
+    });
+}
+unset($catItems);
+
 // Calculate total count
 $totalTimetables = count($dbTimetables);
 ?>
 
-<!-- ═══════════════════════════════════════════════════════
-     HERO — AURORA MESH
-═══════════════════════════════════════════════════════ -->
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+     HERO â€” AURORA MESH
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 <section class="about-hero-v2">
     <div class="about-hero-v2__blob about-hero-v2__blob--1"></div>
     <div class="about-hero-v2__blob about-hero-v2__blob--2"></div>
@@ -123,9 +143,9 @@ $totalTimetables = count($dbTimetables);
     </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════════════
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
      EXAMINATION CONTROLLER ADVISORY & SEARCH STRIP
-═══════════════════════════════════════════════════════ -->
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 <section class="py-4 bg-white border-bottom shadow-sm" id="exam-list">
     <div class="container-xl">
         <div class="row align-items-center g-3">
@@ -147,9 +167,9 @@ $totalTimetables = count($dbTimetables);
         </div>
 
         <!-- Faculty Category Filter Buttons -->
-        <div class="d-flex flex-wrap gap-2 mt-4 pt-2" id="categoryFilterTabs">
+        <div class="d-flex flex-nowrap flex-md-wrap gap-2 mt-4 pt-2 timetable-tabs-scroll" id="categoryFilterTabs">
             <button type="button" class="btn btn-sm btn-navy rounded-pill px-3 py-2 active-cat" data-category="all">
-                <i class="fas fa-globe me-1"></i> All Courses <span class="badge bg-white text-navy ms-1 rounded-pill"><?php echo $totalTimetables; ?></span>
+                <i class="fas fa-globe me-1"></i> All Courses
             </button>
             <?php 
             $catIcons = [
@@ -165,16 +185,16 @@ $totalTimetables = count($dbTimetables);
                 $icon = $catIcons[$catName] ?? 'fa-folder';
             ?>
                 <button type="button" class="btn btn-sm btn-outline-navy rounded-pill px-3 py-2" data-category="<?php echo htmlspecialchars($catName); ?>">
-                    <i class="fas <?php echo $icon; ?> me-1"></i> <?php echo htmlspecialchars($catName); ?> <span class="badge bg-secondary ms-1 rounded-pill"><?php echo count($items); ?></span>
+                    <i class="fas <?php echo $icon; ?> me-1"></i> <?php echo htmlspecialchars($catName); ?>
                 </button>
             <?php endforeach; ?>
         </div>
     </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════════════
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
      TIMETABLES GRID SECTION
-═══════════════════════════════════════════════════════ -->
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 <section class="py-5 bg-cream">
     <div class="container-xl py-2">
         <div id="noResultsAlert" class="alert alert-warning text-center rounded-4 shadow-sm p-4 d-none">
@@ -192,40 +212,44 @@ $totalTimetables = count($dbTimetables);
                         </span>
                         <?php echo htmlspecialchars($catName); ?>
                     </h3>
-                    <span class="badge bg-maroon text-white rounded-pill px-3 py-1 small fw-bold">
-                        <?php echo count($items); ?> Schedules
-                    </span>
                 </div>
 
-                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-                    <?php foreach ($items as $item): ?>
-                        <div class="col timetable-item-col" data-text="<?php echo strtolower(htmlspecialchars($item['course'] . ' ' . $item['details'] . ' ' . $catName)); ?>">
-                            <div class="card h-100 border-0 shadow-sm rounded-4 p-3 bg-white timetable-card transition-all">
-                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill small fw-semibold px-2 py-1">
-                                        <i class="fas fa-calendar-check me-1"></i> Official Schedule
-                                    </span>
-                                    <span class="badge bg-light text-muted border rounded-pill small">
-                                        PDF
-                                    </span>
-                                </div>
-                                <h4 class="h6 fw-bold text-navy mb-1" style="line-height:1.45;">
-                                    <?php echo htmlspecialchars($item['course']); ?>
-                                </h4>
-                                <p class="text-muted small mb-3 flex-grow-1" style="line-height:1.55; font-size:0.84rem;">
-                                    <?php echo !empty($item['details']) ? htmlspecialchars($item['details']) : 'Official University Semester Examination Schedule'; ?>
-                                </p>
-                                <div class="mt-auto pt-2 border-top d-flex gap-2">
-                                    <a href="<?php echo htmlspecialchars($item['url']); ?>" target="_blank" class="btn btn-sm btn-outline-danger rounded-pill flex-grow-1">
-                                        <i class="fas fa-eye me-1"></i> View Time Table
-                                    </a>
-                                    <a href="<?php echo htmlspecialchars($item['url']); ?>" download="<?php echo htmlspecialchars($item['filename']); ?>" class="btn btn-sm btn-maroon rounded-pill px-3" title="Direct Download PDF">
-                                        <i class="fas fa-download"></i>
-                                    </a>
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($items as $item): ?>
+                            <div class="list-group-item timetable-item-col timetable-list-row px-3 px-md-4 py-3" data-text="<?php echo strtolower(htmlspecialchars($item['course'] . ' ' . $item['details'] . ' ' . $catName)); ?>">
+                                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                                    <div class="d-flex align-items-start gap-3 flex-grow-1 min-w-0">
+                                        <div class="timetable-list-icon rounded-3 bg-danger-subtle text-danger d-flex align-items-center justify-content-center flex-shrink-0">
+                                            <i class="fas fa-file-pdf fs-5"></i>
+                                        </div>
+                                        <div class="min-w-0 flex-grow-1">
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                                <h4 class="h6 fw-bold text-navy mb-0">
+                                                    <?php echo htmlspecialchars($item['course']); ?>
+                                                </h4>
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill fw-semibold" style="font-size:0.7rem;">
+                                                    <i class="fas fa-calendar-check me-1"></i> Official Schedule
+                                                </span>
+                                                <span class="badge bg-light text-muted border rounded-pill" style="font-size:0.7rem;">PDF</span>
+                                            </div>
+                                            <p class="text-muted small mb-0" style="line-height:1.5; font-size:0.86rem;">
+                                                <?php echo !empty($item['details']) ? htmlspecialchars($item['details']) : 'Official University Semester Examination Schedule'; ?>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-md-3">
+                                        <a href="<?php echo htmlspecialchars($item['url']); ?>" target="_blank" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold text-nowrap">
+                                            <i class="fas fa-eye me-1"></i> View Time Table
+                                        </a>
+                                        <a href="<?php echo htmlspecialchars($item['url']); ?>" download="<?php echo htmlspecialchars($item['filename']); ?>" class="btn btn-sm btn-maroon rounded-pill px-3 text-nowrap" title="Direct Download PDF">
+                                            <i class="fas fa-download me-1"></i> Download
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    <?php endforeach; ?>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
         <?php endforeach; ?>
@@ -340,6 +364,9 @@ document.addEventListener('DOMContentLoaded', function(){
 
             activeCategory = btn.getAttribute('data-category');
             filterTimetables();
+            if (window.innerWidth < 768 && btn.scrollIntoView) {
+                btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
         });
     });
 
@@ -356,14 +383,31 @@ document.addEventListener('DOMContentLoaded', function(){
 </script>
 
 <style>
-.timetable-card {
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-    border: 1px solid rgba(0,0,0,0.06) !important;
+.timetable-list-row {
+    transition: background-color 0.18s ease;
+    border-color: rgba(15, 30, 59, 0.08) !important;
 }
-.timetable-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(15, 30, 59, 0.1) !important;
-    border-color: rgba(122, 11, 13, 0.25) !important;
+.timetable-list-row:hover {
+    background-color: #fafbff;
+}
+.timetable-list-icon {
+    width: 42px;
+    height: 42px;
+    margin-top: 2px;
+}
+.timetable-tabs-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 4px;
+}
+.timetable-tabs-scroll::-webkit-scrollbar {
+    display: none;
+}
+.timetable-tabs-scroll .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 </style>
 

@@ -8,6 +8,7 @@ require_once __DIR__ . '/includes/header.php';
 $regSuccess = false;
 $regErr = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_alumni'])) {
+    requireCsrfToken();
     $name = $_POST['name'] ?? '';
     $email = $_POST['email'] ?? '';
     $phone = $_POST['phone'] ?? '';
@@ -79,6 +80,7 @@ $alumniBenefits = array_values(array_filter(array_map('trim', explode("\n", str_
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>alumni.php" method="POST">
+                        <?php echo csrfField(); ?>
                         <div class="mb-3">
                             <label class="form-label text-dark small fw-bold mb-1">Full Name *</label>
                             <input type="text" name="name" class="form-control py-2" placeholder="Your Full Name" minlength="2" maxlength="80" pattern="[a-zA-Z\s\.\'-]{2,80}" title="Please enter a valid full name (alphabets only, min 2 characters)" required>

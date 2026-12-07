@@ -63,9 +63,9 @@ class SRKU_Security_WAF {
             self::scanArray($_GET, 'GET');
         }
 
-        // Check POST parameters (allowing rich text in admin if authenticated)
+        // Check POST parameters (allowing rich text in admin ONLY if authenticated)
         if (!empty($_POST)) {
-            $isAdmin = (isset($_SESSION['admin_id']) || isset($_SESSION['user_id']) || strpos($_SERVER['REQUEST_URI'] ?? '', '/admin/') !== false);
+            $isAdmin = (!empty($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true);
             self::scanArray($_POST, 'POST', $isAdmin);
         }
 

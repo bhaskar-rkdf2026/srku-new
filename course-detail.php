@@ -20,6 +20,7 @@ $enquirySuccess = false;
 $enquiryErr = '';
 $enquiryMsg = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['submit_course_enquiry'])) {
+    requireCsrfToken();
     $res = saveEnquiryLead(
         $_POST['name'] ?? '',
         $_POST['email'] ?? '',
@@ -439,6 +440,7 @@ $deptInfo = getDepartmentBySlug($course['dept_slug'] ?: $course['department']);
                     <?php endif; ?>
 
                     <form action="#apply" method="POST">
+                        <?php echo csrfField(); ?>
                         <input type="hidden" name="course" value="<?php echo sanitize($course['course_name']); ?>">
                         <input type="hidden" name="department" value="<?php echo sanitize($course['department']); ?>">
                         <div class="mb-2">

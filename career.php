@@ -9,6 +9,7 @@ $applySuccess = false;
 $applyErr = '';
 $applyMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_career'])) {
+    requireCsrfToken();
     $name = $_POST['name'] ?? '';
     $email = $_POST['email'] ?? '';
     $phone = $_POST['phone'] ?? '';
@@ -82,6 +83,7 @@ $careerOpenings = !empty($careerOpeningsJson) ? (json_decode($careerOpeningsJson
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>career.php#apply" method="POST">
+                        <?php echo csrfField(); ?>
                         <div class="mb-3">
                             <label class="form-label text-dark small fw-bold mb-1">Full Name *</label>
                             <input type="text" name="name" class="form-control form-control-sm" placeholder="Your Full Name" minlength="2" maxlength="80" pattern="[a-zA-Z\s\.\'-]{2,80}" title="Please enter a valid full name (alphabets only, min 2 characters)" required>

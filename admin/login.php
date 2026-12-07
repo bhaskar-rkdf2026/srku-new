@@ -8,6 +8,9 @@ if (isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken()) {
+        $error = "Security token expired or invalid. Please refresh the page and try again.";
+    } else {
     // Brute-force rate limiting: 5 failed attempts = 15 minute cooldown
     if (!isset($_SESSION['login_failed_attempts'])) {
         $_SESSION['login_failed_attempts'] = 0;
@@ -42,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } else {
         $error = "Please fill in both username and password.";
+    }
     }
     }
 }
@@ -82,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form action="login.php" method="POST">
+            <?php echo csrfField(); ?>
             <div class="mb-3">
                 <label class="form-label fw-bold text-dark small">Username</label>
                 <div class="input-group">
@@ -102,7 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <div class="text-center mt-4 pt-3 border-top">
-            <small class="text-muted d-block mb-2">Default Credentials: <strong>admin</strong> / <strong>admin123</strong></small>
             <a href="<?php echo BASE_URL; ?>" class="text-danger fw-bold small text-decoration-none d-inline-flex align-items-center gap-1">
                 <i class="fas fa-arrow-left"></i> Back to Live Website
             </a>

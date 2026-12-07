@@ -14,7 +14,7 @@ if ($popupEnabled !== '1') {
 }
 
 // 2. Fetch Popup Settings from DB
-$popupHeaderTitle = getSetting('popup_header_title', 'Campus Bulletin & Alerts');
+$popupHeaderTitle = getSetting('popup_header_title', 'Notices & Latest Updates');
 $popupHeaderSubtitle = getSetting('popup_header_subtitle', 'Sarvepalli Radhakrishnan University (SRKU)');
 $popupEventTitle = getSetting('popup_event_title', '');
 $popupEventImage = getSetting('popup_event_image', '');
@@ -25,51 +25,12 @@ $popupDelaySec = (float) getSetting('popup_delay_sec', '1.2');
 $popupDefaultTab = getSetting('popup_default_tab', 'events');
 $popupShowOnceDay = getSetting('popup_show_once_day', '1');
 
-// 3. Fetch Latest News & Events from Database for fallback
-$popupEvents = [];
+// 3. Fetch Separate Dynamic Popup Items from popup_items table
+$popupItems = [];
 try {
     $pdo = getDBConnection();
-    $stmt = $pdo->query("SELECT id, title, slug, category, publish_date, image_url, content FROM news ORDER BY publish_date DESC, id DESC LIMIT 5");
-    $popupEvents = $stmt->fetchAll(PDO::FETCH_ASSOC);
-} catch (Exception $e) {}
-
-// Fallback featured event if none configured
-$featuredEvent = !empty($popupEvents) ? $popupEvents[0] : [
-    'id' => 1,
-    'title' => 'Tarang 2026 - Annual Sports & Cultural Extravaganza',
-    'slug' => 'tarang-annual-fest-2026',
-    'category' => 'Campus Life',
-    'publish_date' => '2026-08-15',
-    'image_url' => 'assets/images/news4.jpg',
-    'content' => ''
-];
-
-// Determine Active Event Details
-if (!empty($popupEventTitle)) {
-    $fTitle = $popupEventTitle;
-    $firstDate = !empty($popupEventDate) ? strtotime($popupEventDate) : time();
-    $fDay = date('d', $firstDate);
-    $fMonth = strtoupper(date('M', $firstDate));
-    $fImg = !empty($popupEventImage) ? (preg_match('/^https?:\/\//i', $popupEventImage) ? $popupEventImage : BASE_URL . ltrim($popupEventImage, '/')) : BASE_URL . 'assets/images/news4.jpg';
-    $fLink = !empty($popupEventLink) ? (preg_match('/^https?:\/\//i', $popupEventLink) ? $popupEventLink : BASE_URL . ltrim($popupEventLink, '/')) : BASE_URL . 'news.php';
-    $fCat = !empty($popupEventCategory) ? $popupEventCategory : 'Featured Event';
-} else {
-    $fTitle = $featuredEvent['title'];
-    $firstDate = !empty($featuredEvent['publish_date']) ? strtotime($featuredEvent['publish_date']) : time();
-    $fDay = date('d', $firstDate);
-    $fMonth = strtoupper(date('M', $firstDate));
-    $fImg = !empty($featuredEvent['image_url']) ? BASE_URL . ltrim($featuredEvent['image_url'], '/') : BASE_URL . 'assets/images/news4.jpg';
-    $fSlug = !empty($featuredEvent['slug']) ? $featuredEvent['slug'] : $featuredEvent['id'];
-    $fCat = !empty($featuredEvent['category']) ? $featuredEvent['category'] : 'Featured Event';
-    $fLink = BASE_URL . 'news-detail.php?slug=' . urlencode($fSlug);
-}
-
-// 4. Fetch Latest Official Notices & Circulars from Database
-$popupNotices = [];
-try {
-    $pdo = getDBConnection();
-    $stmt = $pdo->query("SELECT id, title, category, external_url, file_path, publish_date FROM notices WHERE status = 1 ORDER BY publish_date DESC, id DESC LIMIT 6");
-    $popupNotices = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt = $pdo->query("SELECT id, title, category, link_url, file_path, publish_date, is_new FROM popup_items WHERE status = 'active' ORDER BY publish_date DESC, id DESC");
+    $popupItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {}
 
 // 5. Admission Notices & Important Links with themes
@@ -189,184 +150,75 @@ $admissionNoticeItems = [
                 <button type="button" class="btn-close btn-close-white shadow-none flex-shrink-0 ms-2" data-bs-dismiss="modal" aria-label="Close" style="font-size: 0.75rem;"></button>
             </div>
 
-            <!-- Single-Row Non-Wrapping Segmented Tabs Bar -->
-            <div class="popup-tabs-bar bg-light border-bottom px-2.5 px-sm-3 py-2">
-                <ul class="nav nav-pills compact-nav-tabs nav-fill flex-nowrap" id="bulletinCompactTab" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link <?php echo $popupDefaultTab === 'events' ? 'active' : ''; ?> rounded-pill" id="pills-event-btn" data-bs-toggle="pill" data-bs-target="#pills-event-pane" type="button" role="tab" aria-controls="pills-event-pane" aria-selected="<?php echo $popupDefaultTab === 'events' ? 'true' : 'false'; ?>">
-                            <i class="fas fa-calendar-star me-1 text-warning"></i><span>Events</span>
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link <?php echo $popupDefaultTab === 'notices' ? 'active' : ''; ?> rounded-pill" id="pills-notices-btn" data-bs-toggle="pill" data-bs-target="#pills-notices-pane" type="button" role="tab" aria-controls="pills-notices-pane" aria-selected="<?php echo $popupDefaultTab === 'notices' ? 'true' : 'false'; ?>">
-                            <i class="fas fa-bell me-1 text-primary"></i><span>Notices</span> <span class="badge bg-danger rounded-pill px-1.5 py-0.5 ms-0.5"><?php echo count($popupNotices); ?></span>
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link <?php echo $popupDefaultTab === 'admissions' ? 'active' : ''; ?> rounded-pill" id="pills-admission-btn" data-bs-toggle="pill" data-bs-target="#pills-admission-pane" type="button" role="tab" aria-controls="pills-admission-pane" aria-selected="<?php echo $popupDefaultTab === 'admissions' ? 'true' : 'false'; ?>">
-                            <i class="fas fa-graduation-cap me-1 text-success"></i><span>Admissions<span class="d-none d-md-inline"> 2026</span></span>
-                        </button>
-                    </li>
-                </ul>
-            </div>
-
-            <!-- Modal Body with Scrollable List -->
-            <div class="modal-body p-2.5 p-sm-3.5" style="max-height: calc(85vh - 130px); overflow-y: auto; background-color: #f8fafc;">
-                <div class="tab-content" id="bulletinCompactTabContent">
-                    
-                    <!-- ═════════ TAB 1: SINGLE CREATIVE EVENT SHOWCASE ═════════ -->
-                    <div class="tab-pane fade <?php echo $popupDefaultTab === 'events' ? 'show active' : ''; ?>" id="pills-event-pane" role="tabpanel" aria-labelledby="pills-event-btn">
-                        <div class="single-event-container bg-white p-2.5 p-sm-3 rounded-3 border border-slate-200 shadow-2xs">
-                            
-                            <!-- Single Creative Image Box -->
-                            <a href="<?php echo $fLink; ?>" target="_blank" class="d-block text-decoration-none position-relative rounded-3 overflow-hidden shadow-sm mb-2.5 featured-poster-frame" style="background:#0F1E3B;">
-                                <img id="activeEventImage" 
-                                     src="<?php echo $fImg; ?>" 
-                                     alt="<?php echo sanitize($fTitle); ?>" 
-                                     class="w-100 object-fit-cover transition-all" 
-                                     style="height: 220px; display:block;"
-                                     onerror="this.onerror=null; this.src='<?php echo BASE_URL; ?>assets/images/news4.jpg';">
-
-                                <!-- Floating Calendar Date Tag -->
-                                <div class="position-absolute top-0 start-0 m-2.5 text-center rounded-2 overflow-hidden shadow date-float-tag">
-                                    <div id="activeEventMonth" class="bg-danger text-white px-2 py-0.5 fw-bold text-uppercase" style="font-size: 0.62rem; letter-spacing: 0.5px;">
-                                        <?php echo $fMonth; ?>
-                                    </div>
-                                    <div id="activeEventDay" class="bg-white text-navy px-2 py-0.5 fw-bold fs-6 lh-1">
-                                        <?php echo $fDay; ?>
-                                    </div>
-                                </div>
-
-                                <!-- Category Badge -->
-                                <div class="position-absolute top-0 end-0 m-2.5">
-                                    <span id="activeEventCategory" class="badge bg-dark bg-opacity-75 text-white backdrop-blur rounded-pill px-2.5 py-1" style="font-size: 0.7rem;">
-                                        <i class="fas fa-star text-warning me-1"></i><?php echo sanitize($fCat); ?>
+            <!-- Modal Body with Scrollable Notice List (Separate Dynamic Popup Items) -->
+            <div class="modal-body p-2.5 p-sm-3.5 srku-popup-scroll-body" style="max-height: calc(85vh - 110px); overflow-y: auto; background-color: #f8fafc;">
+                <div class="d-flex flex-column gap-2.5">
+                    <?php if (!empty($popupItems)): ?>
+                        <?php foreach ($popupItems as $not): 
+                            $timestamp = !empty($not['publish_date']) ? strtotime($not['publish_date']) : time();
+                            $notDate = date('d M, Y', $timestamp);
+                            $rawFile = trim($not['file_path'] ?? '');
+                            $rawLink = trim($not['link_url'] ?? '');
+                            $resolvedFile = !empty($rawFile) ? resolvePopupDocLink('', $rawFile) : '';
+                            $resolvedLink = !empty($rawLink) ? resolvePopupDocLink($rawLink, '') : '';
+                            $targetUrl = !empty($resolvedLink) ? $resolvedLink : $resolvedFile;
+                            $isImg = (bool)preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $rawFile);
+                            $isPdf = (bool)preg_match('/\.pdf$/i', $rawFile . ' ' . $rawLink);
+                            $cat = sanitize($not['category'] ?? 'Notice');
+                            $catClass = 'cat-default';
+                            if (stripos($cat, 'accred') !== false) $catClass = 'cat-blue';
+                            elseif (stripos($cat, 'gov') !== false) $catClass = 'cat-green';
+                            elseif (stripos($cat, 'app') !== false || stripos($cat, 'exam') !== false) $catClass = 'cat-amber';
+                            elseif (stripos($cat, 'comm') !== false || stripos($cat, 'admis') !== false) $catClass = 'cat-purple';
+                        ?>
+                        <div class="popup-notice-card">
+                            <div class="notice-card-header d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-1.5 flex-wrap min-w-0">
+                                    <span class="notice-date-text">
+                                        <?php echo $notDate; ?>
                                     </span>
-                                </div>
-                            </a>
-
-                            <!-- Event Details -->
-                            <div class="px-1">
-                                <h6 id="activeEventTitle" class="fw-bold text-navy mb-2" style="font-size: 0.96rem; line-height: 1.4;">
-                                    <a href="<?php echo $fLink; ?>" target="_blank" class="text-navy text-decoration-none hover-maroon">
-                                        <?php echo sanitize($fTitle); ?>
-                                    </a>
-                                </h6>
-                                
-                                <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                                    <span id="activeEventDateStr" class="text-muted fw-semibold small" style="font-size: 0.76rem;">
-                                        Date: <?php echo date('d M, Y', $firstDate); ?>
+                                    <span class="notice-cat-pill <?php echo $catClass; ?>">
+                                        <?php echo $cat; ?>
                                     </span>
-                                    <a id="activeEventLink" href="<?php echo $fLink; ?>" target="_blank" class="btn btn-sm btn-danger rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" style="font-size: 0.78rem;">
-                                        <span>View Details</span> <i class="fas fa-arrow-right"></i>
-                                    </a>
+                                    <?php if (!empty($not['is_new'])): ?>
+                                        <span class="notice-new-badge">NEW</span>
+                                    <?php endif; ?>
                                 </div>
+                                <?php if (!empty($targetUrl) && $targetUrl !== '#'): ?>
+                                    <a href="<?php echo sanitize($targetUrl); ?>" target="_blank" class="notice-action-btn flex-shrink-0" title="View Notice">
+                                        <span><?php echo $isPdf ? 'View PDF' : 'View'; ?></span>
+                                        <i class="fas fa-arrow-up-right-from-square"></i>
+                                    </a>
+                                <?php endif; ?>
                             </div>
-                        </div>
-                    </div>
 
-                    <!-- ═════════ TAB 2: MOBILE-OPTIMIZED FULL-WIDTH TITLE NOTICES LIST ═════════ -->
-                    <div class="tab-pane fade <?php echo $popupDefaultTab === 'notices' ? 'show active' : ''; ?>" id="pills-notices-pane" role="tabpanel" aria-labelledby="pills-notices-btn">
-                        <div class="d-flex flex-column gap-2.5">
-                            <?php if (!empty($popupNotices)): ?>
-                                <?php foreach ($popupNotices as $idx => $not): 
-                                    $timestamp = !empty($not['publish_date']) ? strtotime($not['publish_date']) : time();
-                                    $notDate = date('d M, Y', $timestamp);
-                                    $docLink = resolvePopupDocLink($not['external_url'] ?? '', $not['file_path'] ?? '');
-                                    $isPdf = preg_match('/\.pdf$/i', $docLink);
-                                    $cat = sanitize($not['category'] ?? 'Notice');
-                                    $catClass = 'cat-default';
-                                    if (stripos($cat, 'accred') !== false) $catClass = 'cat-blue';
-                                    elseif (stripos($cat, 'gov') !== false) $catClass = 'cat-green';
-                                    elseif (stripos($cat, 'app') !== false) $catClass = 'cat-amber';
-                                    elseif (stripos($cat, 'comm') !== false) $catClass = 'cat-purple';
-                                ?>
-                                <div class="popup-notice-card">
-                                    <!-- Top Row: Date Pill, Category Badge & Action Button -->
-                                    <div class="notice-card-header d-flex align-items-center justify-content-between gap-2 mb-2">
-                                        <div class="d-flex align-items-center gap-1.5 flex-wrap min-w-0">
-                                            <span class="notice-date-text">
-                                                <?php echo $notDate; ?>
-                                            </span>
-                                            <span class="notice-cat-pill <?php echo $catClass; ?>">
-                                                <?php echo $cat; ?>
-                                            </span>
-                                            <?php if ($idx < 2): ?>
-                                                <span class="notice-new-badge">NEW</span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <a href="<?php echo sanitize($docLink); ?>" target="_blank" class="notice-action-btn flex-shrink-0" title="View Document">
-                                            <span>View</span>
-                                            <i class="fas fa-arrow-up-right-from-square"></i>
-                                        </a>
-                                    </div>
-
-                                    <!-- Bottom Row: Title spans the FULL width of the card! -->
-                                    <a href="<?php echo sanitize($docLink); ?>" target="_blank" class="notice-card-title d-block">
-                                        <i class="fas <?php echo $isPdf ? 'fa-file-pdf text-danger' : 'fa-file-alt text-primary'; ?> me-1.5 opacity-75"></i>
-                                        <?php echo sanitize($not['title']); ?>
-                                    </a>
-                                </div>
-                                <?php endforeach; ?>
+                            <?php if (!empty($targetUrl) && $targetUrl !== '#'): ?>
+                                <a href="<?php echo sanitize($targetUrl); ?>" target="_blank" class="notice-card-title d-block">
+                                    <i class="fas <?php echo $isPdf ? 'fa-file-pdf text-danger' : ($isImg ? 'fa-image text-success' : 'fa-bullhorn text-primary'); ?> me-1.5 opacity-75"></i>
+                                    <?php echo sanitize($not['title']); ?>
+                                </a>
                             <?php else: ?>
-                                <div class="text-center py-5 text-muted small bg-white rounded-3 border">
-                                    <i class="fas fa-bell-slash fa-2x text-muted mb-2 d-block opacity-50"></i>
-                                    No active notices available right now.
+                                <div class="notice-card-title d-block" style="cursor: default;">
+                                    <i class="fas fa-bullhorn text-primary me-1.5 opacity-75"></i>
+                                    <?php echo sanitize($not['title']); ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if ($isImg && !empty($resolvedFile)): ?>
+                                <div class="mt-2 rounded-3 overflow-hidden border bg-light">
+                                    <a href="<?php echo sanitize(!empty($resolvedLink) ? $resolvedLink : $resolvedFile); ?>" target="_blank" class="d-block">
+                                        <img src="<?php echo sanitize($resolvedFile); ?>" alt="<?php echo sanitize($not['title']); ?>" class="w-100 object-fit-cover" style="max-height: 200px; display: block;">
+                                    </a>
                                 </div>
                             <?php endif; ?>
                         </div>
-                    </div>
-
-                    <!-- ═════════ TAB 3: MOBILE-OPTIMIZED STRUCTURED ADMISSIONS LIST ═════════ -->
-                    <div class="tab-pane fade <?php echo $popupDefaultTab === 'admissions' ? 'show active' : ''; ?>" id="pills-admission-pane" role="tabpanel" aria-labelledby="pills-admission-btn">
-                        <div class="d-flex flex-column gap-2.5">
-                            <?php foreach ($admissionNoticeItems as $adm): ?>
-                            <div class="popup-adm-card">
-                                <!-- Top Row: Icon + Badge on left, Action on right -->
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                    <div class="d-flex align-items-center gap-2 min-w-0">
-                                        <span class="adm-pill-icon theme-<?php echo $adm['theme']; ?> flex-shrink-0">
-                                            <i class="<?php echo $adm['icon']; ?>"></i>
-                                        </span>
-                                        <span class="adm-cat-pill badge-<?php echo $adm['theme']; ?> text-truncate">
-                                            <?php echo $adm['badge']; ?>
-                                        </span>
-                                    </div>
-                                    <div class="flex-shrink-0">
-                                        <?php if ($adm['btn_type'] === 'modal'): ?>
-                                            <button type="button" class="adm-action-btn btn-<?php echo $adm['theme']; ?>" data-bs-toggle="modal" data-bs-target="<?php echo $adm['btn_target']; ?>" data-bs-dismiss="modal">
-                                                <span><?php echo $adm['btn_text']; ?></span>
-                                                <i class="fas fa-arrow-right"></i>
-                                            </button>
-                                        <?php else: ?>
-                                            <a href="<?php echo $adm['btn_target']; ?>" <?php echo !empty($adm['target']) ? 'target="' . $adm['target'] . '"' : ''; ?> <?php echo !empty($adm['download']) ? 'download="' . $adm['download'] . '"' : ''; ?> class="adm-action-btn btn-<?php echo $adm['theme']; ?>" title="<?php echo sanitize($adm['title']); ?>">
-                                                <span><?php echo $adm['btn_text']; ?></span>
-                                                <i class="fas <?php echo !empty($adm['download']) ? 'fa-download' : 'fa-arrow-up-right-from-square'; ?>"></i>
-                                            </a>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-
-                                <!-- Full-Width Title & Description -->
-                                <h6 class="adm-card-title mb-1">
-                                    <?php if ($adm['btn_type'] === 'modal'): ?>
-                                        <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="<?php echo $adm['btn_target']; ?>" data-bs-dismiss="modal" class="text-navy text-decoration-none hover-maroon">
-                                            <?php echo sanitize($adm['title']); ?>
-                                        </a>
-                                    <?php else: ?>
-                                        <a href="<?php echo $adm['btn_target']; ?>" <?php echo !empty($adm['target']) ? 'target="' . $adm['target'] . '"' : ''; ?> <?php echo !empty($adm['download']) ? 'download="' . $adm['download'] . '"' : ''; ?> class="text-navy text-decoration-none hover-maroon">
-                                            <?php echo sanitize($adm['title']); ?>
-                                        </a>
-                                    <?php endif; ?>
-                                </h6>
-                                <p class="adm-card-desc mb-0">
-                                    <?php echo sanitize($adm['desc']); ?>
-                                </p>
-                            </div>
-                            <?php endforeach; ?>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div class="text-center py-5 text-muted small bg-white rounded-3 border">
+                            <i class="fas fa-bell-slash fa-2x text-muted mb-2 d-block opacity-50"></i>
+                            No active notices available right now.
                         </div>
-                    </div>
-
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -401,6 +253,8 @@ $admissionNoticeItems = [
      HIGH-END RESPONSIVE STYLING (Mobile-Perfect & Desktop-Spacious)
 ═══════════════════════════════════════════════════════════════════ -->
 <style>
+.srku-popup-scroll-body { scrollbar-width: none; -ms-overflow-style: none; }
+.srku-popup-scroll-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* Proportional Dialog Sizing */
 .srku-modal-spacious-dialog {
     max-width: 620px !important;

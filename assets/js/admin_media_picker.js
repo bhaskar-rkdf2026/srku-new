@@ -201,6 +201,9 @@
 
         const xhr = new XMLHttpRequest();
         xhr.open('POST', 'media_api.php', true);
+        if (window.CSRF_TOKEN) {
+            xhr.setRequestHeader('X-CSRF-Token', window.CSRF_TOKEN);
+        }
 
         xhr.upload.onprogress = function(e) {
             if (e.lengthComputable && progressBar) {

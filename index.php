@@ -52,6 +52,7 @@ $enquirySuccess = false;
 $enquiryErr = '';
 $enquiryMsg = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['submit_enquiry'])) {
+    requireCsrfToken();
     $res = saveEnquiryLead(
         $_POST['name'] ?? '',
         $_POST['email'] ?? '',
@@ -1209,6 +1210,7 @@ $postedBranch = sanitize($_POST['branch'] ?? ($_GET['branch'] ?? ''));
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>#apply" method="POST" id="homeAdmissionForm">
+                        <?php echo csrfField(); ?>
                         
                         <!-- Row 1: Name & Father's Name -->
                         <div class="row g-3 mb-3">

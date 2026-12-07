@@ -215,6 +215,7 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
                 <div id="admissionAlertBox" style="display:none;"></div>
 
                 <form id="quickAdmissionForm" method="POST">
+                    <?php echo csrfField(); ?>
                     <input type="hidden" name="action" value="submit_admission">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
@@ -325,6 +326,7 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
                 <div id="grievanceAlertBox" style="display:none;"></div>
 
                 <form id="quickGrievanceForm" method="POST">
+                    <?php echo csrfField(); ?>
                     <input type="hidden" name="action" value="submit_grievance">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">

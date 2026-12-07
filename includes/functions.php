@@ -7,6 +7,58 @@ function sanitize($data) {
     return htmlspecialchars(trim((string)$data), ENT_QUOTES, 'UTF-8', false);
 }
 
+// CSRF Protection Helpers
+function generateCsrfToken() {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrfField() {
+    $token = htmlspecialchars(generateCsrfToken(), ENT_QUOTES, 'UTF-8');
+    return '<input type="hidden" name="csrf_token" value="' . $token . '">';
+}
+
+function verifyCsrfToken($token = null) {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        return false;
+    }
+    if ($token === null) {
+        $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_GET['csrf_token'] ?? '';
+    }
+    if (!is_string($token) || $token === '') {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+function requireCsrfToken($redirectUrl = '') {
+    if (!verifyCsrfToken()) {
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+               || (strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false);
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Invalid or expired CSRF security token. Please refresh the page.']);
+            exit;
+        }
+        if ($redirectUrl !== '') {
+            setFlashMsg('danger', 'Security token expired or invalid. Please try again.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+        http_response_code(403);
+        exit('403 Forbidden: Invalid or expired CSRF security token. Please go back, refresh the page, and try again.');
+    }
+}
+
 // Generate clean URL slug from title
 function generateSlug($string) {
     $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', (string)$string)));
@@ -124,6 +176,7 @@ function getDefaultMainMenu() {
                 ['label' => 'Course Schemes & Syllabus', 'url' => 'syllabus', 'target' => '_self', 'icon' => 'fas fa-book-open text-danger'],
                 ['label' => 'All Academic Programmes (90+ Degrees)', 'url' => 'courses', 'target' => '_self', 'icon' => 'fas fa-graduation-cap text-primary'],
                 ['label' => 'Academic Calendar 2026-27', 'url' => 'academic-calendar.php', 'target' => '_self', 'icon' => 'fas fa-calendar-alt text-warning'],
+                ['label' => 'Exam Time Table', 'url' => 'exam-time-table.php', 'target' => '_self', 'icon' => 'fas fa-calendar-check text-danger'],
                 ['label' => 'Examination Rules & Ordinances', 'url' => 'exam-rules.php', 'target' => '_self', 'icon' => 'fas fa-clipboard-check text-primary'],
                 ['label' => 'Details of Academic Programmes', 'url' => 'document/details-of-academic-programmes', 'target' => '_self', 'icon' => 'fas fa-th-list text-danger'],
                 ['label' => 'Statutes Ordinances', 'url' => 'document/statutes-ordinances-academics-examination', 'target' => '_self', 'icon' => 'fas fa-scroll text-secondary'],
@@ -1124,11 +1177,20 @@ function isAdminLoggedIn() {
     return isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true;
 }
 
-// Admin session security check
+// Admin session security check + global Admin CSRF enforcement
 function checkAdminLogin() {
     if (!isAdminLoggedIn()) {
         header("Location: " . BASE_URL . "admin/login.php");
         exit;
+    }
+
+    $isPost = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST');
+    $getAction = $_GET['action'] ?? $_GET['ajax_action'] ?? '';
+    $isStateChangingGet = in_array($getAction, ['delete', 'toggle', 'toggle_status', 'delete_route', 'toggle_global_indexing'], true) || isset($_GET['ajax_sync']);
+
+    if ($isPost || $isStateChangingGet) {
+        $redirectBack = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+        requireCsrfToken($redirectBack);
     }
 }
 

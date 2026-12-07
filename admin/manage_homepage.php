@@ -5,6 +5,118 @@ $pdo = getDBConnection();
 // Active Tab
 $tab = sanitize($_GET['tab'] ?? 'hero');
 
+// Ensure popup_items table exists
+try {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS popup_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        category VARCHAR(100) DEFAULT 'Notice',
+        link_url VARCHAR(500) DEFAULT '',
+        file_path VARCHAR(500) DEFAULT '',
+        publish_date DATE DEFAULT NULL,
+        is_new TINYINT(1) DEFAULT 1,
+        status ENUM('active','inactive') DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+} catch (Exception $e) {}
+
+// Handle Popup Item Delete
+if ($tab === 'popup' && isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
+    $delId = (int)$_GET['id'];
+    try {
+        $stmt = $pdo->prepare("DELETE FROM popup_items WHERE id = :id");
+        $stmt->execute([':id' => $delId]);
+        setFlashMsg('success', 'Popup item deleted successfully.');
+    } catch (Exception $e) {
+        setFlashMsg('danger', 'Error deleting popup item: ' . $e->getMessage());
+    }
+    header("Location: manage_homepage.php?tab=popup");
+    exit;
+}
+
+// Handle Popup Item Status Toggle
+if ($tab === 'popup' && isset($_GET['action']) && $_GET['action'] === 'toggle' && isset($_GET['id'])) {
+    $togId = (int)$_GET['id'];
+    try {
+        $pdo->prepare("UPDATE popup_items SET status = IF(status='active','inactive','active') WHERE id = :id")->execute([':id' => $togId]);
+        setFlashMsg('success', 'Popup item status updated.');
+    } catch (Exception $e) {
+        setFlashMsg('danger', 'Error updating status: ' . $e->getMessage());
+    }
+    header("Location: manage_homepage.php?tab=popup");
+    exit;
+}
+
+// Handle Add / Update Popup Item
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_popup_item'])) {
+    $itemId = (int)($_POST['popup_item_id'] ?? 0);
+    $itemTitle = sanitize($_POST['item_title'] ?? '');
+    $itemCat = sanitize($_POST['item_category'] ?? 'Notice');
+    $itemLink = trim($_POST['item_link_url'] ?? '');
+    $itemFile = normalizeMediaPath($_POST['item_file_path'] ?? '', '');
+    $itemDate = sanitize($_POST['item_publish_date'] ?? date('Y-m-d'));
+    $itemIsNew = isset($_POST['item_is_new']) ? 1 : 0;
+    $itemStatus = (($_POST['item_status'] ?? 'active') === 'inactive') ? 'inactive' : 'active';
+
+    // Handle PDF or Image upload
+    if (isset($_FILES['item_file']) && $_FILES['item_file']['error'] === UPLOAD_ERR_OK) {
+        $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif'];
+        $ext = strtolower(pathinfo($_FILES['item_file']['name'], PATHINFO_EXTENSION));
+        if (in_array($ext, $allowedExts, true)) {
+            $popupUploadDir = __DIR__ . '/../assets/uploads/popup/';
+            if (!is_dir($popupUploadDir)) {
+                mkdir($popupUploadDir, 0755, true);
+            }
+            $baseName = preg_replace('/[^a-zA-Z0-9_-]/', '-', pathinfo($_FILES['item_file']['name'], PATHINFO_FILENAME));
+            $fn = 'popup_' . time() . '_' . substr($baseName, 0, 40) . '.' . $ext;
+            if (move_uploaded_file($_FILES['item_file']['tmp_name'], $popupUploadDir . $fn)) {
+                $itemFile = 'assets/uploads/popup/' . $fn;
+            }
+        } else {
+            setFlashMsg('danger', 'Invalid file format. Allowed: PDF, JPG, PNG, WEBP, GIF.');
+            header("Location: manage_homepage.php?tab=popup");
+            exit;
+        }
+    }
+
+    if (empty($itemTitle)) {
+        setFlashMsg('danger', 'Popup heading / title is required.');
+        header("Location: manage_homepage.php?tab=popup");
+        exit;
+    }
+
+    try {
+        if ($itemId > 0) {
+            $stmt = $pdo->prepare("UPDATE popup_items SET title=:t, category=:c, link_url=:l, file_path=:f, publish_date=:d, is_new=:n, status=:s WHERE id=:id");
+            $stmt->execute([':t' => $itemTitle, ':c' => $itemCat, ':l' => $itemLink, ':f' => $itemFile, ':d' => $itemDate, ':n' => $itemIsNew, ':s' => $itemStatus, ':id' => $itemId]);
+            setFlashMsg('success', 'Popup item updated successfully!');
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO popup_items (title, category, link_url, file_path, publish_date, is_new, status) VALUES (:t, :c, :l, :f, :d, :n, :s)");
+            $stmt->execute([':t' => $itemTitle, ':c' => $itemCat, ':l' => $itemLink, ':f' => $itemFile, ':d' => $itemDate, ':n' => $itemIsNew, ':s' => $itemStatus]);
+            setFlashMsg('success', 'New popup item added successfully!');
+        }
+    } catch (Exception $e) {
+        setFlashMsg('danger', 'Database error: ' . $e->getMessage());
+    }
+    header("Location: manage_homepage.php?tab=popup");
+    exit;
+}
+
+// Fetch popup items & edit item for Popup tab
+$popupItemsList = [];
+$editPopupItem = null;
+if ($tab === 'popup') {
+    try {
+        $popupItemsList = $pdo->query("SELECT * FROM popup_items ORDER BY publish_date DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+        if (isset($_GET['edit_item'])) {
+            $eid = (int)$_GET['edit_item'];
+            $st = $pdo->prepare("SELECT * FROM popup_items WHERE id = :id LIMIT 1");
+            $st->execute([':id' => $eid]);
+            $editPopupItem = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+    } catch (Exception $e) {}
+}
+
 // Handle Save Homepage Sections (Tab-scoped so saving one tab never overwrites another)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_homepage_sections'])) {
     $submittedTab = sanitize($_POST['section_tab'] ?? $_GET['tab'] ?? $tab ?? 'hero');
@@ -137,29 +249,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_homepage_section
             'vc_full_page_msg' => $_POST['vc_full_page_msg'] ?? '',
         ];
     } elseif ($submittedTab === 'popup') {
-        $popupImage = normalizeMediaPath($_POST['popup_event_image'] ?? '', 'assets/images/news4.jpg');
-        if (isset($_FILES['popup_image_file']) && $_FILES['popup_image_file']['error'] === UPLOAD_ERR_OK) {
-            $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-            $ext = strtolower(pathinfo($_FILES['popup_image_file']['name'], PATHINFO_EXTENSION));
-            if (in_array($ext, $allowed)) {
-                $fn = 'popup_event_' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES['popup_image_file']['tmp_name'], $uploadDir . $fn)) {
-                    $popupImage = 'assets/uploads/2026/08/' . $fn;
-                }
-            }
-        }
-
         $settingsToSave = [
             'popup_enabled' => (isset($_POST['popup_enabled']) && $_POST['popup_enabled'] === '1') ? '1' : '0',
-            'popup_header_title' => sanitize($_POST['popup_header_title'] ?? 'Campus Bulletin & Alerts'),
+            'popup_header_title' => sanitize($_POST['popup_header_title'] ?? 'Notices & Latest Updates'),
             'popup_header_subtitle' => sanitize($_POST['popup_header_subtitle'] ?? 'Sarvepalli Radhakrishnan University (SRKU)'),
-            'popup_event_title' => sanitize($_POST['popup_event_title'] ?? ''),
-            'popup_event_image' => $popupImage,
-            'popup_event_link' => sanitize($_POST['popup_event_link'] ?? ''),
-            'popup_event_date' => sanitize($_POST['popup_event_date'] ?? date('Y-m-d')),
-            'popup_event_category' => sanitize($_POST['popup_event_category'] ?? 'Campus Life'),
             'popup_delay_sec' => sanitize($_POST['popup_delay_sec'] ?? '1.2'),
-            'popup_default_tab' => sanitize($_POST['popup_default_tab'] ?? 'events'),
             'popup_show_once_day' => isset($_POST['popup_show_once_day']) ? '1' : '0'
         ];
     } elseif ($submittedTab === 'student_life') {
@@ -1063,7 +1157,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
                 <div>
                     <span class="badge bg-danger text-white px-3 py-1 rounded-pill small fw-bold">Section 6</span>
-                    <h4 class="fw-bold text-navy mb-0 mt-1">Campus Bulletin &amp; Alerts Popup Manager</h4>
+                    <h4 class="fw-bold text-navy mb-0 mt-1">Notices &amp; Latest Updates Popup Manager</h4>
                 </div>
             </div>
             <div>
@@ -1079,101 +1173,35 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </div>
 
-        <style>
-        .default-tab-card {
-            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .default-tab-card:hover {
-            background-color: #ffffff !important;
-            border-color: #94a3b8 !important;
-            box-shadow: 0 4px 12px rgba(15, 30, 59, 0.06);
-            transform: translateY(-1px);
-        }
-        .status-pill-btn {
-            transition: all 0.2s ease;
-        }
-        .status-pill-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        }
-        </style>
-
         <div class="row g-4 align-items-start">
-            <!-- Left Column: Live Visual Preview Card -->
+            <!-- Left Column: Info & Quick Link to News/Notices -->
             <div class="col-12 col-lg-5">
-                <div class="p-3 rounded-4 bg-light border shadow-sm">
-                    <div class="d-flex justify-content-between align-items-center mb-2 px-1">
-                        <span class="small fw-bold text-navy"><i class="fas fa-eye me-1 text-danger"></i> Live Modal Event Card Preview</span>
-                        <span class="badge bg-secondary rounded-pill small" id="previewCategoryBadge">
-                            <?php echo sanitize($popupEventCategory ?: 'Campus Life'); ?>
+                <div class="p-4 rounded-4 bg-light border shadow-sm">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                            <i class="fas fa-bell"></i>
                         </span>
+                        <h6 class="fw-bold text-navy mb-0">How This Popup Works</h6>
                     </div>
-
-                    <!-- Event Preview Box (Matches Front-End Popup) -->
-                    <div class="rounded-3 overflow-hidden shadow-sm border bg-white p-2">
-                        <div class="position-relative rounded-3 overflow-hidden mb-2" style="background:#0F1E3B;">
-                            <?php 
-                            $resolvedPopupImg = resolveMediaUrl($popupEventImage, 'assets/images/news4.jpg');
-                            $previewTs = !empty($popupEventDate) ? strtotime($popupEventDate) : time();
-                            ?>
-                            <img id="adminPopupPosterPreview" 
-                                 src="<?php echo $resolvedPopupImg; ?>" 
-                                 alt="Event Poster Preview" 
-                                 class="w-100 object-fit-cover" 
-                                 style="height: 200px; display:block;"
-                                 onerror="this.onerror=null; this.src='<?php echo BASE_URL; ?>assets/images/news4.jpg';">
-
-                            <!-- Floating Date Tag -->
-                            <div class="position-absolute top-0 start-0 m-2 text-center rounded-2 overflow-hidden shadow" style="min-width:38px; border:1px solid rgba(255,255,255,0.9);">
-                                <div id="previewMonthTag" class="bg-danger text-white px-2 py-0.5 fw-bold text-uppercase" style="font-size: 0.6rem; letter-spacing: 0.5px;">
-                                    <?php echo strtoupper(date('M', $previewTs)); ?>
-                                </div>
-                                <div id="previewDayTag" class="bg-white text-dark px-2 py-0.5 fw-bold fs-6 lh-1">
-                                    <?php echo date('d', $previewTs); ?>
-                                </div>
-                            </div>
-
-                            <!-- Category Badge -->
-                            <div class="position-absolute top-0 end-0 m-2">
-                                <span class="badge bg-dark bg-opacity-75 text-white backdrop-blur rounded-pill px-2 py-1" style="font-size: 0.68rem;">
-                                    <i class="fas fa-star text-warning me-1"></i><span id="previewCategoryTag"><?php echo sanitize($popupEventCategory ?: 'Campus Life'); ?></span>
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="px-1 py-1">
-                            <h6 id="previewTitleText" class="fw-bold text-navy mb-2" style="font-size: 0.95rem; line-height: 1.35;">
-                                <?php echo sanitize($popupEventTitle ?: 'Event Title'); ?>
-                            </h6>
-                            <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                                <span class="small text-muted" style="font-size: 0.72rem;">
-                                    <i class="far fa-calendar-alt text-danger me-1"></i> Date: <span id="previewDateText"><?php echo date('d M, Y', $previewTs); ?></span>
-                                </span>
-                                <span class="btn btn-xs btn-danger rounded-pill px-2.5 py-1 fw-bold shadow-xs disabled" style="font-size: 0.75rem;">
-                                    <span>View Event Details</span> <i class="fas fa-arrow-right ms-1"></i>
-                                </span>
-                            </div>
+                    <p class="small text-muted mb-3" style="line-height: 1.65;">
+                        Website popup ab sirf <strong>Notices &amp; Latest Updates</strong> list show karta hai (bina extra tabs ke). Jo bhi latest news ya notice aap Admin Panel me add/update karenge, woh automatically date ke hisaab se sabse upar dikhegi.
+                    </p>
+                    <div class="p-3 rounded-3 bg-white border mb-3">
+                        <div class="small fw-bold text-navy mb-1"><i class="fas fa-eye text-danger me-1"></i> Current Header Preview</div>
+                        <div class="fw-bold text-dark" id="previewPopupHeaderTitle"><?php echo sanitize($popupHeaderTitle); ?></div>
+                        <div class="small text-muted" id="previewPopupHeaderSubtitle"><?php echo sanitize($popupHeaderSubtitle); ?></div>
+                        <div class="small text-muted mt-2 pt-2 border-top">
+                            <i class="fas fa-clock text-warning me-1"></i> Delay: <strong id="previewDelayText"><?php echo sanitize($popupDelaySec); ?>s</strong>
                         </div>
                     </div>
-
-                    <div class="mt-3 p-2.5 rounded-3 bg-white border small text-muted">
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span><i class="fas fa-link text-primary me-1"></i> <strong>Target Redirection:</strong></span>
-                            <span class="text-truncate text-navy fw-semibold" id="previewLinkText" style="max-width: 170px;">
-                                <?php echo sanitize($popupEventLink); ?>
-                            </span>
-                        </div>
-                        <div class="d-flex align-items-center justify-content-between">
-                            <span><i class="fas fa-clock text-warning me-1"></i> <strong>Delay:</strong> <span id="previewDelayText"><?php echo sanitize($popupDelaySec); ?>s</span></span>
-                            <span><i class="fas fa-folder-open text-info me-1"></i> <strong>Default Tab:</strong> <span id="previewDefaultTabText" class="badge bg-primary text-white"><?php echo ($popupDefaultTab === 'notices') ? 'Notices' : (($popupDefaultTab === 'admissions') ? 'Admissions 2026' : 'Events'); ?></span></span>
-                        </div>
-                    </div>
+                    <a href="#popupItemsManagerCard" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold w-100">
+                        <i class="fas fa-list-ul me-1"></i> Add / Edit Popup Notices Below
+                    </a>
                 </div>
             </div>
 
-            <!-- Right Column: Settings & Edit Form -->
+            <!-- Right Column: Popup Settings Form -->
             <div class="col-12 col-lg-7">
-                
                 <!-- 1. Active / Disable Switch -->
                 <div class="p-4 mb-4 rounded-4 border <?php echo $popupEnabled === '1' ? 'bg-success-subtle border-success' : 'bg-danger-subtle border-danger'; ?>">
                     <div class="d-flex justify-content-between align-items-center mb-1">
@@ -1184,172 +1212,36 @@ document.addEventListener('DOMContentLoaded', function() {
                             <?php echo $popupEnabled === '1' ? 'Active on Website' : 'Disabled'; ?>
                         </span>
                     </div>
-                    <p class="small text-muted mb-3">Control whether the alert popup displays automatically when visitors land on the website.</p>
+                    <p class="small text-muted mb-3">Control whether the notice popup displays automatically when visitors land on the website.</p>
                     <div class="d-flex flex-wrap gap-3">
-                        <label class="px-4 py-2.5 rounded-3 border bg-white cursor-pointer d-flex align-items-center gap-2 shadow-xs" for="statusActive" style="cursor: pointer;">
+                        <label class="px-4 py-2.5 rounded-3 border bg-white d-flex align-items-center gap-2 shadow-xs" for="statusActive" style="cursor: pointer;">
                             <input class="form-check-input m-0" type="radio" name="popup_enabled" id="statusActive" value="1" <?php echo $popupEnabled === '1' ? 'checked' : ''; ?>>
                             <span class="fw-bold text-success small"><i class="fas fa-check-circle me-1"></i> Active (Show on Website)</span>
                         </label>
-                        <label class="px-4 py-2.5 rounded-3 border bg-white cursor-pointer d-flex align-items-center gap-2 shadow-xs" for="statusDisabled" style="cursor: pointer;">
+                        <label class="px-4 py-2.5 rounded-3 border bg-white d-flex align-items-center gap-2 shadow-xs" for="statusDisabled" style="cursor: pointer;">
                             <input class="form-check-input m-0" type="radio" name="popup_enabled" id="statusDisabled" value="0" <?php echo $popupEnabled !== '1' ? 'checked' : ''; ?>>
                             <span class="fw-bold text-danger small"><i class="fas fa-times-circle me-1"></i> Disabled (Hide from Website)</span>
                         </label>
                     </div>
                 </div>
 
-                <!-- 2. Priority Default Open Tab Selector -->
-                <div class="p-4 mb-4 rounded-4 bg-white border shadow-sm">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label fw-bold text-navy mb-0" style="font-size: 0.98rem;">
-                            <i class="fas fa-layer-group text-primary me-2"></i> Default Open Tab (Visitor ko pehle kaun sa tab dikhega?)
-                        </label>
-                        <span class="badge bg-primary text-white fw-semibold px-2.5 py-1">Priority View</span>
-                    </div>
-                    <p class="small text-muted mb-3">Choose which content tab opens first by default when visitors open or see the popup modal.</p>
-                    
-                    <div class="d-flex flex-column gap-2.5">
-                        <!-- Option 1: Events Showcase -->
-                        <label class="default-tab-card d-flex align-items-center justify-content-between p-3 px-3.5 rounded-3 border cursor-pointer transition-all <?php echo $popupDefaultTab === 'events' ? 'border-primary bg-primary-subtle shadow-xs' : 'bg-light'; ?>" for="defaultTabEvents" style="cursor: pointer;">
-                            <div class="d-flex align-items-center gap-3">
-                                <input class="form-check-input m-0 flex-shrink-0" type="radio" name="popup_default_tab" id="defaultTabEvents" value="events" <?php echo $popupDefaultTab === 'events' ? 'checked' : ''; ?> onchange="onDefaultTabChanged('events')">
-                                <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <i class="fas fa-calendar-star fs-6"></i>
-                                </div>
-                                <div>
-                                    <div class="fw-bold text-navy small">1. Events Showcase</div>
-                                    <small class="text-muted d-block" style="font-size: 0.78rem;">Creative Event Poster &amp; Direct Redirection Button</small>
-                                </div>
-                            </div>
-                            <span class="badge bg-warning text-dark px-2.5 py-1 small fw-semibold d-none d-sm-inline-block">Poster View</span>
-                        </label>
-
-                        <!-- Option 2: Official Notices -->
-                        <label class="default-tab-card d-flex align-items-center justify-content-between p-3 px-3.5 rounded-3 border cursor-pointer transition-all <?php echo $popupDefaultTab === 'notices' ? 'border-primary bg-primary-subtle shadow-xs' : 'bg-light'; ?>" for="defaultTabNotices" style="cursor: pointer;">
-                            <div class="d-flex align-items-center gap-3">
-                                <input class="form-check-input m-0 flex-shrink-0" type="radio" name="popup_default_tab" id="defaultTabNotices" value="notices" <?php echo $popupDefaultTab === 'notices' ? 'checked' : ''; ?> onchange="onDefaultTabChanged('notices')">
-                                <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <i class="fas fa-bell fs-6"></i>
-                                </div>
-                                <div>
-                                    <div class="fw-bold text-navy small">2. Official Notices</div>
-                                    <small class="text-muted d-block" style="font-size: 0.78rem;">University Circulars, Orders &amp; PDF Downloads List</small>
-                                </div>
-                            </div>
-                            <span class="badge bg-primary text-white px-2.5 py-1 small fw-semibold d-none d-sm-inline-block">Notices List</span>
-                        </label>
-
-                        <!-- Option 3: Admissions 2026 -->
-                        <label class="default-tab-card d-flex align-items-center justify-content-between p-3 px-3.5 rounded-3 border cursor-pointer transition-all <?php echo $popupDefaultTab === 'admissions' ? 'border-primary bg-primary-subtle shadow-xs' : 'bg-light'; ?>" for="defaultTabAdmissions" style="cursor: pointer;">
-                            <div class="d-flex align-items-center gap-3">
-                                <input class="form-check-input m-0 flex-shrink-0" type="radio" name="popup_default_tab" id="defaultTabAdmissions" value="admissions" <?php echo $popupDefaultTab === 'admissions' ? 'checked' : ''; ?> onchange="onDefaultTabChanged('admissions')">
-                                <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
-                                    <i class="fas fa-graduation-cap fs-6"></i>
-                                </div>
-                                <div>
-                                    <div class="fw-bold text-navy small">3. Admissions 2026</div>
-                                    <small class="text-muted d-block" style="font-size: 0.78rem;">Admissions 2026 Programs, Forms &amp; Prospectus</small>
-                                </div>
-                            </div>
-                            <span class="badge bg-success text-white px-2.5 py-1 small fw-semibold d-none d-sm-inline-block">Admissions View</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- 3. Quick Pick from Existing Events -->
-                <?php if (!empty($recentEventsForPicker)): ?>
-                <div class="mb-3 p-3 rounded-3 bg-light border">
-                    <label class="form-label small fw-bold text-navy mb-1">
-                        <i class="fas fa-magic text-warning me-1"></i> Quick Select from Existing Events / News
-                    </label>
-                    <select id="quickEventSelect" class="form-select form-select-sm" onchange="onQuickEventPicked(this)">
-                        <option value="">-- Choose an event from database to auto-fill --</option>
-                        <?php foreach ($recentEventsForPicker as $ep): 
-                            $epSlug = !empty($ep['slug']) ? $ep['slug'] : $ep['id'];
-                            $epLink = 'news-detail.php?slug=' . urlencode($epSlug);
-                            $epDate = !empty($ep['publish_date']) ? date('Y-m-d', strtotime($ep['publish_date'])) : date('Y-m-d');
-                        ?>
-                            <option value="<?php echo $ep['id']; ?>"
-                                    data-title="<?php echo htmlspecialchars($ep['title'], ENT_QUOTES); ?>"
-                                    data-image="<?php echo htmlspecialchars($ep['image_url'] ?? '', ENT_QUOTES); ?>"
-                                    data-link="<?php echo htmlspecialchars($epLink, ENT_QUOTES); ?>"
-                                    data-date="<?php echo htmlspecialchars($epDate, ENT_QUOTES); ?>"
-                                    data-category="<?php echo htmlspecialchars($ep['category'] ?? 'Campus Event', ENT_QUOTES); ?>">
-                                <?php echo date('d M Y', strtotime($epDate)); ?> — <?php echo sanitize(mb_substr($ep['title'], 0, 48)) . '...'; ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <small class="text-muted" style="font-size:0.75rem;">Selecting an event will auto-fill the title, poster, date, category and redirection link below.</small>
-                </div>
-                <?php endif; ?>
-
-                <!-- 4. Creative Event Poster (Upload or Path) -->
-                <div class="mb-3 p-3 rounded-3 bg-light border">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label small fw-bold text-navy mb-0">
-                            <i class="fas fa-image text-danger me-1"></i> Creative Event Poster Image
-                        </label>
-                        <span class="badge bg-secondary small">Landscape / Creative Poster</span>
-                    </div>
-                    <div class="row g-2 mt-1">
-                        <div class="col-12 col-md-7">
-                            <input type="text" id="popupImageInput" name="popup_event_image" class="form-control form-control-sm" value="<?php echo sanitize($popupEventImage); ?>" placeholder="assets/images/news4.jpg or uploads/..." oninput="onPopupPosterChanged(this.value)">
-                        </div>
-                        <div class="col-12 col-md-5">
-                            <input type="file" name="popup_image_file" class="form-control form-control-sm" accept="image/*" onchange="previewUploadedFile(this)">
-                        </div>
-                    </div>
-                    <small class="text-muted" style="font-size:0.75rem;">You can paste an existing path/URL or upload a brand-new promotional creative poster.</small>
-                </div>
-
-                <!-- 5. Event Title & Redirection Link -->
-                <div class="mb-3">
-                    <label class="form-label small fw-bold text-navy mb-1">
-                        <i class="fas fa-heading text-primary me-1"></i> Event Title / Headline
-                    </label>
-                    <input type="text" id="popupTitleInput" name="popup_event_title" class="form-control" value="<?php echo sanitize($popupEventTitle); ?>" placeholder="e.g. Tarang 2026 - Annual Sports & Cultural Fest" oninput="onPopupTitleChanged(this.value)" required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label small fw-bold text-navy mb-1">
-                        <i class="fas fa-external-link-alt text-success me-1"></i> Redirection Link (Where clicking image / button goes)
-                    </label>
-                    <input type="text" id="popupLinkInput" name="popup_event_link" class="form-control" value="<?php echo sanitize($popupEventLink); ?>" placeholder="news-detail.php?slug=tarang-annual-fest-2026 or https://..." oninput="onPopupLinkChanged(this.value)" required>
-                    <small class="text-muted" style="font-size:0.75rem;">Visitors will be redirected to this link when clicking the poster image or "View Event Details" button.</small>
-                </div>
-
-                <!-- 6. Event Date & Category -->
-                <div class="row g-2 mb-3">
-                    <div class="col-12 col-md-6">
-                        <label class="form-label small fw-bold text-navy mb-1">
-                            <i class="far fa-calendar-alt text-danger me-1"></i> Event Date
-                        </label>
-                        <input type="date" id="popupDateInput" name="popup_event_date" class="form-control" value="<?php echo sanitize($popupEventDate); ?>" onchange="onPopupDateChanged(this.value)">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label small fw-bold text-navy mb-1">
-                            <i class="fas fa-tag text-info me-1"></i> Category Tag
-                        </label>
-                        <input type="text" id="popupCategoryInput" name="popup_event_category" class="form-control" value="<?php echo sanitize($popupEventCategory); ?>" placeholder="e.g. Campus Life, Admissions, Fest" oninput="onPopupCategoryChanged(this.value)">
-                    </div>
-                </div>
-
-                <!-- 7. Modal Settings: Title, Subtitle, Delay -->
-                <div class="p-3 mb-3 rounded-3 bg-light border">
-                    <h6 class="fw-bold text-navy small mb-2"><i class="fas fa-sliders-h text-secondary me-1"></i> Modal Display &amp; Behavior Settings</h6>
-                    <div class="row g-2">
+                <!-- 2. Modal Settings: Title, Subtitle, Delay -->
+                <div class="p-4 mb-3 rounded-4 bg-light border">
+                    <h6 class="fw-bold text-navy small mb-3"><i class="fas fa-sliders-h text-secondary me-1"></i> Modal Display &amp; Behavior Settings</h6>
+                    <div class="row g-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label small text-muted mb-1">Modal Header Title</label>
-                            <input type="text" name="popup_header_title" class="form-control form-control-sm" value="<?php echo sanitize($popupHeaderTitle); ?>">
+                            <input type="text" name="popup_header_title" class="form-control form-control-sm" value="<?php echo sanitize($popupHeaderTitle); ?>" oninput="document.getElementById('previewPopupHeaderTitle').innerText = this.value || 'Notices & Latest Updates';">
                         </div>
                         <div class="col-12 col-md-6">
                             <label class="form-label small text-muted mb-1">Modal Header Subtitle</label>
-                            <input type="text" name="popup_header_subtitle" class="form-control form-control-sm" value="<?php echo sanitize($popupHeaderSubtitle); ?>">
+                            <input type="text" name="popup_header_subtitle" class="form-control form-control-sm" value="<?php echo sanitize($popupHeaderSubtitle); ?>" oninput="document.getElementById('previewPopupHeaderSubtitle').innerText = this.value;">
                         </div>
-                        <div class="col-12 col-md-6 mt-2">
+                        <div class="col-12 col-md-6">
                             <label class="form-label small text-muted mb-1">Popup Delay (Seconds)</label>
-                            <input type="number" step="0.1" min="0" max="10" name="popup_delay_sec" class="form-control form-control-sm" value="<?php echo sanitize($popupDelaySec); ?>" oninput="onPopupDelayChanged(this.value)">
+                            <input type="number" step="0.1" min="0" max="10" name="popup_delay_sec" class="form-control form-control-sm" value="<?php echo sanitize($popupDelaySec); ?>" oninput="document.getElementById('previewDelayText').innerText = (this.value || '1.2') + 's';">
                         </div>
-                        <div class="col-12 col-md-6 mt-2 d-flex align-items-center pt-3">
+                        <div class="col-12 col-md-6 d-flex align-items-center pt-md-4">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="popup_show_once_day" id="showOnceDayCheck" value="1" <?php echo $popupShowOnceDay === '1' ? 'checked' : ''; ?>>
                                 <label class="form-check-label small" for="showOnceDayCheck">
@@ -1365,123 +1257,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         <i class="fas fa-save me-1"></i> Save Popup Settings
                     </button>
                 </div>
-
             </div>
         </div>
     </div>
-
-    <!-- Live Preview Interactive Script -->
-    <script>
-    function onQuickEventPicked(sel) {
-        const opt = sel.options[sel.selectedIndex];
-        if (!opt || !opt.value) return;
-
-        const title = opt.getAttribute('data-title');
-        const img = opt.getAttribute('data-image');
-        const link = opt.getAttribute('data-link');
-        const date = opt.getAttribute('data-date');
-        const cat = opt.getAttribute('data-category');
-
-        if (title) {
-            document.getElementById('popupTitleInput').value = title;
-            onPopupTitleChanged(title);
-        }
-        if (img) {
-            document.getElementById('popupImageInput').value = img;
-            onPopupPosterChanged(img);
-        }
-        if (link) {
-            document.getElementById('popupLinkInput').value = link;
-            onPopupLinkChanged(link);
-        }
-        if (date) {
-            document.getElementById('popupDateInput').value = date;
-            onPopupDateChanged(date);
-        }
-        if (cat) {
-            document.getElementById('popupCategoryInput').value = cat;
-            onPopupCategoryChanged(cat);
-        }
-    }
-
-    function onPopupTitleChanged(val) {
-        document.getElementById('previewTitleText').innerText = val || 'Event Title';
-    }
-
-    function onPopupPosterChanged(val) {
-        if (!val) return;
-        const imgEl = document.getElementById('adminPopupPosterPreview');
-        if (val.startsWith('http://') || val.startsWith('https://')) {
-            imgEl.src = val;
-        } else {
-            imgEl.src = '<?php echo BASE_URL; ?>' + val.replace(/^\/+/, '');
-        }
-    }
-
-    function previewUploadedFile(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('adminPopupPosterPreview').src = e.target.result;
-            };
-            reader.readAsDataURL(input.files[0]);
-        }
-    }
-
-    function onPopupLinkChanged(val) {
-        document.getElementById('previewLinkText').innerText = val || 'news-detail.php?slug=...';
-    }
-
-    function onPopupDateChanged(val) {
-        if (!val) return;
-        const d = new Date(val);
-        if (!isNaN(d.getTime())) {
-            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-            const fullMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            const day = String(d.getDate()).padStart(2, '0');
-            const monthStr = months[d.getMonth()];
-            const fullMonthStr = fullMonths[d.getMonth()];
-            const year = d.getFullYear();
-
-            document.getElementById('previewMonthTag').innerText = monthStr;
-            document.getElementById('previewDayTag').innerText = day;
-            document.getElementById('previewDateText').innerText = day + ' ' + fullMonthStr + ', ' + year;
-        }
-    }
-
-    function onPopupCategoryChanged(val) {
-        document.getElementById('previewCategoryBadge').innerText = val || 'Campus Event';
-        document.getElementById('previewCategoryTag').innerText = val || 'Campus Event';
-    }
-
-    function onDefaultTabChanged(val) {
-        const textMap = {
-            'events': 'Events',
-            'notices': 'Notices',
-            'admissions': 'Admissions 2026'
-        };
-        const el = document.getElementById('previewDefaultTabText');
-        if (el) el.innerText = textMap[val] || val;
-
-        document.querySelectorAll('.default-tab-card').forEach(card => {
-            card.classList.remove('border-primary', 'bg-primary-subtle', 'shadow-xs');
-            card.classList.add('bg-light');
-        });
-        const selectedRadio = document.querySelector('input[name="popup_default_tab"][value="' + val + '"]');
-        if (selectedRadio) {
-            const parentLabel = selectedRadio.closest('.default-tab-card');
-            if (parentLabel) {
-                parentLabel.classList.remove('bg-light');
-                parentLabel.classList.add('border-primary', 'bg-primary-subtle', 'shadow-xs');
-            }
-        }
-    }
-
-    function onPopupDelayChanged(val) {
-        const el = document.getElementById('previewDelayText');
-        if (el) el.innerText = val ? val + 's' : '1.2s';
-    }
-    </script>
     <?php endif; ?>
 
     <!-- TAB 7: STUDENT LIFE SECTION & VIDEO SHOWCASE -->
@@ -1652,5 +1430,167 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php endif; ?>
 
 </form>
+
+<?php if ($tab === 'popup'): ?>
+<!-- SEPARATE DYNAMIC POPUP ITEMS MANAGER (Heading, Link, PDF, Image) -->
+<div id="popupItemsManagerCard" class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mt-4 mb-5 bg-white">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3">
+            <div class="p-3 rounded-circle bg-primary-subtle text-primary" style="font-size: 1.2rem;">
+                <i class="fas fa-list-check"></i>
+            </div>
+            <div>
+                <span class="badge bg-primary text-white px-3 py-1 rounded-pill small fw-bold">Popup Content</span>
+                <h4 class="fw-bold text-navy mb-0 mt-1">Manage Popup Notices (Heading, Link, PDF &amp; Image)</h4>
+            </div>
+        </div>
+        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">
+            Total Items: <strong><?php echo count($popupItemsList); ?></strong>
+        </span>
+    </div>
+
+    <!-- Add / Edit Popup Item Form -->
+    <form action="manage_homepage.php?tab=popup" method="POST" enctype="multipart/form-data" class="p-4 rounded-4 bg-light border mb-4">
+        <?php echo csrfField(); ?>
+        <input type="hidden" name="save_popup_item" value="1">
+        <input type="hidden" name="popup_item_id" value="<?php echo (int)($editPopupItem['id'] ?? 0); ?>">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold text-navy mb-0">
+                <i class="fas <?php echo $editPopupItem ? 'fa-edit text-warning' : 'fa-plus-circle text-danger'; ?> me-1"></i>
+                <?php echo $editPopupItem ? 'Edit Popup Notice #' . (int)$editPopupItem['id'] : 'Add New Popup Notice / Alert'; ?>
+            </h6>
+            <?php if ($editPopupItem): ?>
+                <a href="manage_homepage.php?tab=popup" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Cancel Edit</a>
+            <?php endif; ?>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-navy mb-1">Heading / Notice Title <span class="text-danger">*</span></label>
+                <input type="text" name="item_title" class="form-control" required placeholder="e.g. Admission Open 2026-27 / Exam Time Table Released" value="<?php echo sanitize($editPopupItem['title'] ?? ''); ?>">
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label small fw-bold text-navy mb-1">Category Badge</label>
+                <input type="text" name="item_category" class="form-control" placeholder="Notice / Admission / Exam" value="<?php echo sanitize($editPopupItem['category'] ?? 'Notice'); ?>">
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label small fw-bold text-navy mb-1">Date</label>
+                <input type="date" name="item_publish_date" class="form-control" value="<?php echo sanitize($editPopupItem['publish_date'] ?? date('Y-m-d')); ?>">
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-navy mb-1">Optional Link URL (External or Page Link)</label>
+                <input type="text" name="item_link_url" class="form-control" placeholder="https://... or admission-enquiry.php" value="<?php echo sanitize($editPopupItem['link_url'] ?? ''); ?>">
+                <small class="text-muted">Agar link nahi dena ho to khali chhod dein (sirf heading ya PDF/Image bhi chalega).</small>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label small fw-bold text-navy mb-1">Upload PDF or Image (Optional)</label>
+                <input type="file" name="item_file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif">
+                <input type="hidden" name="item_file_path" value="<?php echo sanitize($editPopupItem['file_path'] ?? ''); ?>">
+                <?php if (!empty($editPopupItem['file_path'])): ?>
+                    <small class="text-success d-block mt-1">
+                        <i class="fas fa-paperclip me-1"></i> Current file: <code><?php echo sanitize($editPopupItem['file_path']); ?></code>
+                    </small>
+                <?php else: ?>
+                    <small class="text-muted">PDF, JPG, PNG, WEBP, GIF allowed.</small>
+                <?php endif; ?>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-navy mb-1">Status</label>
+                <select name="item_status" class="form-select">
+                    <option value="active" <?php echo (($editPopupItem['status'] ?? 'active') === 'active') ? 'selected' : ''; ?>>Active (Show in Popup)</option>
+                    <option value="inactive" <?php echo (($editPopupItem['status'] ?? '') === 'inactive') ? 'selected' : ''; ?>>Inactive (Hidden)</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-4 d-flex align-items-end pb-2">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="item_is_new" id="itemIsNewCheck" value="1" <?php echo (($editPopupItem['is_new'] ?? 1) == 1) ? 'checked' : ''; ?>>
+                    <label class="form-check-label small fw-semibold" for="itemIsNewCheck">Show "NEW" Badge</label>
+                </div>
+            </div>
+            <div class="col-12 col-md-4 text-md-end d-flex align-items-end justify-content-md-end">
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="fas <?php echo $editPopupItem ? 'fa-save' : 'fa-plus'; ?> me-1"></i>
+                    <?php echo $editPopupItem ? 'Update Popup Item' : 'Add to Popup'; ?>
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Popup Items Table -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Heading &amp; Attachment</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (!empty($popupItemsList)): ?>
+                    <?php foreach ($popupItemsList as $pi): 
+                        $fPath = $pi['file_path'] ?? '';
+                        $isImg = preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $fPath);
+                        $isPdf = preg_match('/\.pdf$/i', $fPath);
+                    ?>
+                    <tr>
+                        <td class="text-nowrap small text-muted">
+                            <?php echo !empty($pi['publish_date']) ? date('d M Y', strtotime($pi['publish_date'])) : '-'; ?>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-navy">
+                                <?php echo sanitize($pi['title']); ?>
+                                <?php if (!empty($pi['is_new'])): ?>
+                                    <span class="badge bg-danger ms-1" style="font-size:0.65rem;">NEW</span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="small text-muted d-flex flex-wrap gap-2 mt-1">
+                                <?php if (!empty($pi['link_url'])): 
+                                    $rawL = trim($pi['link_url']);
+                                    $fullL = preg_match('/^https?:\/\//i', $rawL) ? $rawL : (BASE_URL . ltrim($rawL, '/'));
+                                ?>
+                                    <a href="<?php echo sanitize($fullL); ?>" target="_blank" class="text-decoration-none"><i class="fas fa-link text-primary me-1"></i>Link</a>
+                                <?php endif; ?>
+                                <?php if ($isPdf): ?>
+                                    <a href="<?php echo BASE_URL . ltrim($fPath, '/'); ?>" target="_blank" class="text-decoration-none text-danger"><i class="fas fa-file-pdf me-1"></i>PDF Attached</a>
+                                <?php elseif ($isImg): ?>
+                                    <a href="<?php echo BASE_URL . ltrim($fPath, '/'); ?>" target="_blank" class="text-decoration-none text-success"><i class="fas fa-image me-1"></i>Image Attached</a>
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border"><?php echo sanitize($pi['category']); ?></span></td>
+                        <td>
+                            <span class="badge <?php echo $pi['status'] === 'active' ? 'bg-success' : 'bg-secondary'; ?>">
+                                <?php echo ucfirst($pi['status']); ?>
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <div class="action-btn-group">
+                                <a href="manage_homepage.php?tab=popup&edit_item=<?php echo (int)$pi['id']; ?>#popupItemsManagerCard" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="manage_homepage.php?tab=popup&action=toggle&id=<?php echo (int)$pi['id']; ?>" class="btn btn-sm btn-outline-warning" title="Toggle Active/Inactive">
+                                    <i class="fas fa-power-off"></i>
+                                </a>
+                                <a href="manage_homepage.php?tab=popup&action=delete&id=<?php echo (int)$pi['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this popup item?');" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <tr><td colspan="5" class="text-center text-muted py-4">No popup items yet. Add one above!</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/footer.php'; ?>

@@ -9,6 +9,7 @@ $submitted = false;
 $msg = '';
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_grievance'])) {
+    requireCsrfToken();
     $name = trim($_POST['name'] ?? '');
     $regNo = trim($_POST['reg_no'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
@@ -79,6 +80,7 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
 
                     <form method="POST" action="">
+                        <?php echo csrfField(); ?>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Applicant Name *</label>

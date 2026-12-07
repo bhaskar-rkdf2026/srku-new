@@ -8,6 +8,7 @@ require_once __DIR__ . '/includes/header.php';
 $complaintSuccess = false;
 $complaintErr = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_complaint'])) {
+    requireCsrfToken();
     $res = saveComplaint(
         $_POST['name'] ?? '',
         $_POST['father_name'] ?? '',
@@ -46,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_complaint'])) 
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>grievance.php#complaint" method="POST">
+                        <?php echo csrfField(); ?>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-bold text-dark small mb-1">Your Name *</label>

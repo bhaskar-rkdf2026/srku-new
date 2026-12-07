@@ -83,6 +83,39 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Global CSRF Protection Auto-Injector for Admin Forms, Action Links & Fetch
+    const csrfToken = window.CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    if (csrfToken) {
+        document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(form => {
+            if (!form.querySelector('input[name="csrf_token"]')) {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'csrf_token';
+                inp.value = csrfToken;
+                form.appendChild(inp);
+            }
+        });
+        document.querySelectorAll('a[href*="action=delete"], a[href*="action=toggle"], a[href*="action=toggle_status"]').forEach(a => {
+            try {
+                const url = new URL(a.href, window.location.origin);
+                if (!url.searchParams.has('csrf_token')) {
+                    url.searchParams.set('csrf_token', csrfToken);
+                    a.href = url.toString();
+                }
+            } catch (e) {}
+        });
+        const origFetch = window.fetch;
+        window.fetch = function(resource, options = {}) {
+            options.headers = options.headers || {};
+            if (options.headers instanceof Headers) {
+                if (!options.headers.has('X-CSRF-Token')) options.headers.set('X-CSRF-Token', csrfToken);
+            } else if (!options.headers['X-CSRF-Token']) {
+                options.headers['X-CSRF-Token'] = csrfToken;
+            }
+            return origFetch(resource, options);
+        };
+    }
+
     // CKEditor Initializer
     const richEditors = document.querySelectorAll('textarea.rich-editor, textarea.ckeditor-classic, textarea.ckeditor');
     richEditors.forEach(el => {

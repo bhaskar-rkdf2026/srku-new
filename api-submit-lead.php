@@ -7,6 +7,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+if (!verifyCsrfToken()) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Invalid or expired security token. Please refresh the page and try again.']);
+    exit;
+}
+
 $action = sanitize($_POST['action'] ?? '');
 
 if ($action === 'submit_admission') {

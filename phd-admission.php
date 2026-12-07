@@ -12,6 +12,7 @@ $enquirySuccess = false;
 $enquiryErr = '';
 $enquiryMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_phd_lead'])) {
+    requireCsrfToken();
     $res = saveEnquiryLead(
         $_POST['name'] ?? '',
         $_POST['email'] ?? '',
@@ -310,6 +311,7 @@ $phdFormsBoxDesc = getSetting('phd_forms_box_desc', 'Candidates seeking admissio
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>phd-admission.php#apply" method="POST">
+                        <?php echo csrfField(); ?>
                         <div class="mb-3">
                             <label class="form-label fw-bold text-dark small mb-1">Candidate Full Name *</label>
                             <input type="text" name="name" class="form-control py-2" placeholder="e.g. Dr. / Mr. / Ms. Name" minlength="2" maxlength="80" pattern="[a-zA-Z\s\.\'-]{2,80}" title="Please enter a valid full name (alphabets only, min 2 characters)" required>

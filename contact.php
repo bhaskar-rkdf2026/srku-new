@@ -12,6 +12,7 @@ $enquirySuccess = false;
 $enquiryErr = '';
 $enquiryMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_contact'])) {
+    requireCsrfToken();
     $res = saveEnquiryLead(
         $_POST['name'] ?? '',
         $_POST['email'] ?? '',
@@ -98,6 +99,7 @@ $email = getSetting('email', 'exam@srku.edu.in');
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>contact.php#apply" method="POST">
+                        <?php echo csrfField(); ?>
                         <div class="mb-3">
                             <label class="form-label fw-bold text-dark small mb-1">Full Name *</label>
                             <input type="text" name="name" class="form-control py-2" placeholder="Enter your full name" minlength="2" maxlength="80" pattern="[a-zA-Z\s\.\'-]{2,80}" title="Please enter a valid full name (alphabets only, min 2 characters)" required>

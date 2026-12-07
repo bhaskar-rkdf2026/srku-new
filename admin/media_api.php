@@ -17,6 +17,14 @@ if (!isAdminLoggedIn()) {
 header('Content-Type: application/json');
 $action = $_GET['action'] ?? $_POST['action'] ?? 'list';
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' || in_array($action, ['upload', 'delete'], true)) {
+    if (!verifyCsrfToken()) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Invalid or expired CSRF security token. Please refresh the page.']);
+        exit;
+    }
+}
+
 /**
  * Scan directory recursively for images
  */

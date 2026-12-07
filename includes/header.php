@@ -47,6 +47,7 @@ $customSchemaJson = $seoResolved['schema_json'] ?? '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?php echo htmlspecialchars(generateCsrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
     <title><?php echo $seoTitle; ?></title>
     
     <!-- Core SEO & Search Engine Directives -->

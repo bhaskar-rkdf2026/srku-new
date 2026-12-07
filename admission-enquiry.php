@@ -11,6 +11,7 @@ $enquiryErr = '';
 $enquiryMsg = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_enquiry'])) {
+    requireCsrfToken();
     $res = saveEnquiryLead(
         $_POST['name'] ?? '',
         $_POST['email'] ?? '',
@@ -184,6 +185,7 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endif; ?>
 
                     <form action="<?php echo BASE_URL; ?>admission-enquiry.php#apply" method="POST">
+                        <?php echo csrfField(); ?>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="srku-label" for="admissionName">Candidate Full Name <span class="req-star">*</span></label>

@@ -24,6 +24,7 @@ $enquirySuccess = false;
 $enquiryErr = '';
 $enquiryMsg = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['submit_dept_enquiry'])) {
+    requireCsrfToken();
     $res = saveEnquiryLead(
         $_POST['name'] ?? '',
         $_POST['email'] ?? '',
@@ -1189,6 +1190,7 @@ if (!function_exists('istPdf')) {
                     <?php endif; ?>
 
                     <form action="#apply" method="POST">
+                        <?php echo csrfField(); ?>
                         <input type="hidden" name="department" value="<?php echo sanitize($dept['name']); ?>">
                         <div class="mb-2">
                             <label class="form-label text-white small fw-semibold">Full Name *</label>
