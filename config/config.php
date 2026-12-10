@@ -32,10 +32,6 @@ if (!defined('BASE_URL')) {
 // ============================================================================
 // ENVIRONMENT DETECTION & DATABASE CONFIGURATION
 // ============================================================================
-// Optional custom credentials file override (if present)
-if (file_exists(__DIR__ . '/db_production.php')) {
-    require_once __DIR__ . '/db_production.php';
-}
 if (file_exists(__DIR__ . '/db_local.php')) {
     require_once __DIR__ . '/db_local.php';
 }
