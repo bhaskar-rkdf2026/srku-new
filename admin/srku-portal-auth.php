@@ -6,7 +6,7 @@ if (isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true
     exit;
 }
 
-define('ADMIN_RESET_EMAIL', 'srkuwebbhopal@gmail.com');
+define('ADMIN_RESET_EMAIL', 'webmaster@srku.edu.in');
 
 function ensurePasswordResetsTable(PDO $pdo) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS `password_resets` (

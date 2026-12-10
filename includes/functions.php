@@ -4606,7 +4606,7 @@ function resolveCoursePdfUrl($rawUrl) {
  * Send system email via configured SMTP (if SMTP_HOST/USER/PASS set) or direct PHP mail().
  */
 function sendSystemEmail($to, $subject, $htmlBody, $replyTo = '') {
-    $fromEmail = defined('MAIL_FROM_EMAIL') ? MAIL_FROM_EMAIL : 'srkuwebbhopal@gmail.com';
+    $fromEmail = defined('MAIL_FROM_EMAIL') ? MAIL_FROM_EMAIL : 'webmaster@srku.edu.in';
     $fromName  = defined('MAIL_FROM_NAME') ? MAIL_FROM_NAME : 'SRKU Central CMS';
     $replyTo   = $replyTo !== '' ? $replyTo : $fromEmail;
 
@@ -4688,13 +4688,15 @@ function sendSystemEmail($to, $subject, $htmlBody, $replyTo = '') {
         }
     }
 
-    // Fallback to direct PHP mail()
+    // Fallback to direct PHP mail() using domain From address (cPanel/GoDaddy blocks @gmail.com in From/-f)
+    $localFrom = 'webmaster@srku.edu.in';
+
     $headers  = "MIME-Version: 1.0\r\n";
     $headers .= "Content-type: text/html; charset=UTF-8\r\n";
-    $headers .= "From: {$fromName} <{$fromEmail}>\r\n";
+    $headers .= "From: {$fromName} <{$localFrom}>\r\n";
     $headers .= "Reply-To: {$replyTo}\r\n";
     $headers .= "X-Mailer: PHP/" . phpversion() . "\r\n";
 
-    $params = "-f" . $fromEmail;
+    $params = "-f" . $localFrom;
     return @mail($to, $subject, $htmlBody, $headers, $params) || @mail($to, $subject, $htmlBody, $headers);
 }
