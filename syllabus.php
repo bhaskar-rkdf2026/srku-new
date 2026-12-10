@@ -241,6 +241,10 @@ require_once __DIR__ . '/includes/header.php';
                             $branchSlug = $item['branch_slug'] ?? 'general';
                             $branchName = $item['branch_name'] ?? '';
                             $branchShort = $item['branch_short'] ?? '';
+                            $yearLabel = '';
+                            if (preg_match('/\b((?:19|20)\d{2}\s*[-–]\s*(?:(?:19|20)?\d{2})|Batch\s*\(?\s*(?:19|20)\d{2}(?:-\d{2})?\s*\)?|(?:19|20)\d{2}\s+Onwards|(?:19|20)\d{2})\b/i', $item['title'], $ym)) {
+                                $yearLabel = trim(preg_replace('/\s+/', ' ', str_replace(['(', ')'], '', $ym[1])));
+                            }
                         ?>
                             <div class="col-12 col-md-6 col-lg-4 syllabus-item-col" 
                                  data-category="<?php echo $slug; ?>"
@@ -250,13 +254,18 @@ require_once __DIR__ . '/includes/header.php';
                                 
                                 <div class="card h-100 border-0 rounded-4 syllabus-card-pro bg-white">
                                     <div class="card-body p-3 p-md-4 d-flex flex-column">
-                                        <!-- Top Header Bar: Document Type Badge & Branch Tag -->
+                                        <!-- Top Header Bar: Document Type Badge, Year Badge & Branch Tag -->
                                         <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-1">
                                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                                 <span class="badge <?php echo $typeBadgeClass; ?> rounded-pill px-3 py-1-5 fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: .4px;">
                                                     <i class="<?php echo (strtolower($item['type']) === 'scheme' ? 'fas fa-clipboard-list' : 'fas fa-book'); ?> me-1"></i>
                                                     <?php echo htmlspecialchars($item['type']); ?>
                                                 </span>
+                                                <?php if ($yearLabel !== ''): ?>
+                                                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1 small fw-semibold" title="Academic Year / Batch / Session">
+                                                        <i class="fas fa-calendar-alt text-warning me-1"></i><?php echo htmlspecialchars($yearLabel); ?>
+                                                    </span>
+                                                <?php endif; ?>
                                                 <?php if (!empty($branchShort) && $branchSlug !== 'general'): ?>
                                                     <span class="badge bg-dark-subtle text-dark border rounded-pill px-2.5 py-1 small fw-semibold" title="<?php echo htmlspecialchars($branchName); ?>">
                                                         <i class="fas fa-code-branch text-danger me-1"></i><?php echo htmlspecialchars($branchShort); ?>
