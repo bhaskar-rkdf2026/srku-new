@@ -2,6 +2,30 @@
 require_once __DIR__ . '/header.php';
 $pdo = getDBConnection();
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['change_admin_password'])) {
+    $currentPass = $_POST['current_password'] ?? '';
+    $newPass = $_POST['new_password'] ?? '';
+    $confirmPass = $_POST['confirm_password'] ?? '';
+    $adminUser = $_SESSION['admin_user'] ?? 'admin';
+
+    $uStmt = $pdo->prepare("SELECT id, password FROM users WHERE username = ? LIMIT 1");
+    $uStmt->execute([$adminUser]);
+    $uRow = $uStmt->fetch();
+
+    if (!$uRow || !password_verify($currentPass, $uRow['password'])) {
+        setFlashMsg('danger', 'Current password is incorrect.');
+    } elseif (strlen($newPass) < 6) {
+        setFlashMsg('danger', 'New password must be at least 6 characters long.');
+    } elseif ($newPass !== $confirmPass) {
+        setFlashMsg('danger', 'New password and confirm password do not match.');
+    } else {
+        $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([password_hash($newPass, PASSWORD_DEFAULT), $uRow['id']]);
+        setFlashMsg('success', 'Admin password updated successfully!');
+    }
+    header("Location: manage_settings.php");
+    exit;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_settings'])) {
     $videoUrl = normalizeMediaPath($_POST['hero_video_url'] ?? '', 'assets/images/concept2-hero.mp4');
     $fallbackImg = normalizeMediaPath($_POST['hero_fallback_image'] ?? '', 'assets/uploads/2026/08/srku-rkdf-building.jpeg');
@@ -969,6 +993,36 @@ $rkdfContactPhone = getSetting('rkdf_contact_phone', '0755 – 4911204');
         </div>
 
     </form>
+
+    <!-- Admin Password Change Section -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-5">
+        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <i class="fas fa-user-shield text-danger fs-5"></i>
+            <h5 class="fw-bold text-navy mb-0">Admin Account Security (Change Password)</h5>
+        </div>
+        <form action="manage_settings.php" method="POST">
+            <?php echo csrfField(); ?>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-dark small">Current Password</label>
+                    <input type="password" name="current_password" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-dark small">New Password</label>
+                    <input type="password" name="new_password" class="form-control form-control-sm" minlength="6" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-dark small">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control form-control-sm" minlength="6" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" name="change_admin_password" class="btn btn-navy btn-sm w-100 fw-bold py-2">
+                        <i class="fas fa-key me-1"></i> Update Password
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
 </div>
 
 <?php require_once __DIR__ . '/footer.php'; ?>

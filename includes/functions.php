@@ -1180,7 +1180,7 @@ function isAdminLoggedIn() {
 // Admin session security check + global Admin CSRF enforcement
 function checkAdminLogin() {
     if (!isAdminLoggedIn()) {
-        header("Location: " . BASE_URL . "admin/login.php");
+        header("Location: " . BASE_URL . "admin/srku-portal-auth.php");
         exit;
     }
 

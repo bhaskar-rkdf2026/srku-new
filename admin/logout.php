@@ -5,5 +5,5 @@ if (session_status() == PHP_SESSION_NONE) {
 }
 unset($_SESSION['admin_logged_in'], $_SESSION['admin_user']);
 session_destroy();
-header("Location: login.php");
+header("Location: srku-portal-auth.php");
 exit;
