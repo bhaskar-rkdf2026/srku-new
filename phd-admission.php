@@ -300,7 +300,7 @@ $phdFormsBoxDesc = getSetting('phd_forms_box_desc', 'Candidates seeking admissio
             <div class="col-12 col-lg-5" id="apply">
                 
                 <!-- Online Lead Capture Form -->
-                <div class="card p-4 p-md-5 border-0 shadow rounded-4 bg-white mb-4 sticky-top" style="top: 20px; z-index: 10;">
+                <div class="card p-4 p-md-5 border-0 shadow rounded-4 bg-white mb-4 sticky-top" style="top: 96px; z-index: 10;">
                     <h3 class="h4 text-navy fw-bold mb-2">Ph.D. Pre-Registration Enquiry</h3>
                     <p class="text-muted small mb-4">Submit your research interest for doctoral counseling and entrance schedule.</p>
 

@@ -68,7 +68,7 @@ require_once __DIR__ . '/includes/header.php';
             
             <!-- Left Column: Director Profile Card -->
             <div class="col-12 col-lg-4">
-                <div class="card border-0 shadow-sm rounded-4 overflow-hidden sticky-top" style="top: 100px;">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden sticky-top" style="top: 100px; z-index: 10;">
                     <div class="position-relative text-center p-4 pb-0 bg-white">
                         <div class="tpo-img-wrapper mx-auto mb-3">
                             <img src="<?php echo BASE_URL; ?>assets/images/ajay-tnp.jpeg" 

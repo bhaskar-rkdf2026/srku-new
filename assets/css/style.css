@@ -9749,7 +9749,7 @@ object {
 .site-header-static {
     position: relative;
     min-height: 76px;
-    z-index: 1020
+    z-index: 1040;
 }
 
 .static-nav-wrapper {
@@ -9760,9 +9760,15 @@ object {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 1025;
+    z-index: 1040;
     width: 100%;
     transition: background-color 0.3s ease, backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease, box-shadow 0.3s ease, border-bottom 0.3s ease;
+}
+
+/* Keep page-level sticky cards/sidebars below the fixed navbar */
+main .sticky-top,
+section .sticky-top {
+    z-index: 1015;
 }
 
 .static-nav-wrapper.is-scrolled {
