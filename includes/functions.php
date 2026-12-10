@@ -4614,60 +4614,78 @@ function sendSystemEmail($to, $subject, $htmlBody, $replyTo = '') {
         $host   = SMTP_HOST;
         $port   = defined('SMTP_PORT') ? (int)SMTP_PORT : 587;
         $secure = defined('SMTP_SECURE') ? strtolower(SMTP_SECURE) : 'tls';
-        $remote = ($secure === 'ssl' ? 'ssl://' : '') . $host . ':' . $port;
 
-        $errno = 0;
-        $errstr = '';
-        $fp = @stream_socket_client($remote, $errno, $errstr, 15, STREAM_CLIENT_CONNECT);
-        if (!$fp) {
-            return false;
+        $attempts = [
+            [$host, $port, $secure],
+        ];
+        if ($host === 'smtp.gmail.com' && $port === 587) {
+            $attempts[] = [$host, 465, 'ssl'];
         }
-        stream_set_timeout($fp, 15);
 
-        $readResp = function () use ($fp) {
-            $resp = '';
-            while ($line = fgets($fp, 515)) {
-                $resp .= $line;
-                if (isset($line[3]) && $line[3] === ' ') break;
+        foreach ($attempts as $att) {
+            list($tryHost, $tryPort, $trySecure) = $att;
+            $remote = ($trySecure === 'ssl' ? 'ssl://' : '') . $tryHost . ':' . $tryPort;
+
+            $errno = 0;
+            $errstr = '';
+            $fp = @stream_socket_client($remote, $errno, $errstr, 10, STREAM_CLIENT_CONNECT);
+            if (!$fp) {
+                @error_log("[SRKU SMTP] Connect failed ({$remote}): {$errno} {$errstr}");
+                continue;
             }
-            return $resp;
-        };
-        $sendCmd = function ($cmd, $expectCode) use ($fp, $readResp) {
-            fwrite($fp, $cmd . "\r\n");
-            $resp = $readResp();
-            return strpos($resp, (string)$expectCode) === 0;
-        };
+            stream_set_timeout($fp, 12);
 
-        $readResp();
-        $ehloHost = $_SERVER['HTTP_HOST'] ?? 'srku.edu.in';
-        if (!$sendCmd("EHLO " . preg_replace('/[^a-zA-Z0-9.\-]/', '', $ehloHost), 250)) { fclose($fp); return false; }
-        if ($secure === 'tls') {
-            if (!$sendCmd("STARTTLS", 220)) { fclose($fp); return false; }
-            if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) { fclose($fp); return false; }
-            if (!$sendCmd("EHLO " . preg_replace('/[^a-zA-Z0-9.\-]/', '', $ehloHost), 250)) { fclose($fp); return false; }
+            $readResp = function () use ($fp) {
+                $resp = '';
+                while ($line = fgets($fp, 515)) {
+                    $resp .= $line;
+                    if (isset($line[3]) && $line[3] === ' ') break;
+                }
+                return $resp;
+            };
+            $sendCmd = function ($cmd, $expectCode) use ($fp, $readResp) {
+                fwrite($fp, $cmd . "\r\n");
+                $resp = $readResp();
+                return strpos($resp, (string)$expectCode) === 0;
+            };
+
+            $readResp();
+            $ehloHost = preg_replace('/[^a-zA-Z0-9.\-]/', '', $_SERVER['HTTP_HOST'] ?? 'srku.edu.in') ?: 'srku.edu.in';
+            if (!$sendCmd("EHLO " . $ehloHost, 250)) { @fclose($fp); continue; }
+            if ($trySecure === 'tls') {
+                if (!$sendCmd("STARTTLS", 220)) { @fclose($fp); continue; }
+                if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) { @fclose($fp); continue; }
+                if (!$sendCmd("EHLO " . $ehloHost, 250)) { @fclose($fp); continue; }
+            }
+            if (!$sendCmd("AUTH LOGIN", 334)) { @fclose($fp); continue; }
+            if (!$sendCmd(base64_encode(SMTP_USER), 334)) { @fclose($fp); continue; }
+            if (!$sendCmd(base64_encode(SMTP_PASS), 235)) {
+                @error_log("[SRKU SMTP] Auth failed for " . SMTP_USER);
+                @fclose($fp);
+                continue;
+            }
+            if (!$sendCmd("MAIL FROM:<{$fromEmail}>", 250)) { @fclose($fp); continue; }
+            if (!$sendCmd("RCPT TO:<{$to}>", 250)) { @fclose($fp); continue; }
+            if (!$sendCmd("DATA", 354)) { @fclose($fp); continue; }
+
+            $headers  = "Date: " . date('r') . "\r\n";
+            $headers .= "From: =?UTF-8?B?" . base64_encode($fromName) . "?= <{$fromEmail}>\r\n";
+            $headers .= "Reply-To: {$replyTo}\r\n";
+            $headers .= "To: <{$to}>\r\n";
+            $headers .= "Subject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\n";
+            $headers .= "MIME-Version: 1.0\r\n";
+            $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
+            $headers .= "Content-Transfer-Encoding: base64\r\n";
+
+            $body = chunk_split(base64_encode($htmlBody));
+            fwrite($fp, $headers . "\r\n" . $body . "\r\n.\r\n");
+            $ok = strpos($readResp(), '250') === 0;
+            @fwrite($fp, "QUIT\r\n");
+            @fclose($fp);
+            if ($ok) {
+                return true;
+            }
         }
-        if (!$sendCmd("AUTH LOGIN", 334)) { fclose($fp); return false; }
-        if (!$sendCmd(base64_encode(SMTP_USER), 334)) { fclose($fp); return false; }
-        if (!$sendCmd(base64_encode(SMTP_PASS), 235)) { fclose($fp); return false; }
-        if (!$sendCmd("MAIL FROM:<{$fromEmail}>", 250)) { fclose($fp); return false; }
-        if (!$sendCmd("RCPT TO:<{$to}>", 250)) { fclose($fp); return false; }
-        if (!$sendCmd("DATA", 354)) { fclose($fp); return false; }
-
-        $headers  = "Date: " . date('r') . "\r\n";
-        $headers .= "From: =?UTF-8?B?" . base64_encode($fromName) . "?= <{$fromEmail}>\r\n";
-        $headers .= "Reply-To: {$replyTo}\r\n";
-        $headers .= "To: <{$to}>\r\n";
-        $headers .= "Subject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\n";
-        $headers .= "MIME-Version: 1.0\r\n";
-        $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-        $headers .= "Content-Transfer-Encoding: base64\r\n";
-
-        $body = chunk_split(base64_encode($htmlBody));
-        fwrite($fp, $headers . "\r\n" . $body . "\r\n.\r\n");
-        $ok = strpos($readResp(), '250') === 0;
-        @fwrite($fp, "QUIT\r\n");
-        @fclose($fp);
-        return $ok;
     }
 
     // Fallback to direct PHP mail()
