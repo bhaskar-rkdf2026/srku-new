@@ -90,9 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $ins = $pdo->prepare("INSERT INTO password_resets (email, token_hash, expires_at) VALUES (?, ?, ?)");
                     $ins->execute([ADMIN_RESET_EMAIL, $tokenHash, $expiresAt]);
 
-                    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-                    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-                    $resetUrl = $scheme . '://' . $host . BASE_URL . 'admin/srku-portal-auth.php?action=reset&token=' . urlencode($rawToken);
+                    $resetUrl = BASE_URL . 'admin/srku-portal-auth.php?action=reset&token=' . urlencode($rawToken);
 
                     $subject = "SRKU Admin CMS - Password Reset Request";
                     $message = "
@@ -113,23 +111,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </body></html>";
 
-                    $headers = "MIME-Version: 1.0\r\n";
-                    $headers .= "Content-type: text/html; charset=UTF-8\r\n";
-                    $headers .= "From: SRKU CMS <noreply@srku.edu.in>\r\n";
-                    $headers .= "Reply-To: " . ADMIN_RESET_EMAIL . "\r\n";
-
                     $_SESSION['forgot_attempts']++;
                     $_SESSION['forgot_last_attempt'] = time();
 
-                    if (@mail(ADMIN_RESET_EMAIL, $subject, $message, $headers)) {
+                    if (sendSystemEmail(ADMIN_RESET_EMAIL, $subject, $message, ADMIN_RESET_EMAIL)) {
                         $success = "Password reset link has been sent to " . ADMIN_RESET_EMAIL . ". Please check your inbox (and spam folder).";
                     } else {
-                        $isLocal = in_array(strtolower(explode(':', $host)[0]), ['localhost', '127.0.0.1'], true);
-                        if ($isLocal) {
-                            $error = "Email could not be sent because local XAMPP mail/SMTP is not configured. On the live server this will send to " . ADMIN_RESET_EMAIL . ".";
-                        } else {
-                            $error = "Unable to send reset email right now. Please check server mail configuration.";
-                        }
+                        $error = "Unable to send reset email. Please check SMTP_PASS in config/config.php or server mail settings.";
                     }
                 } else {
                     $error = "Admin account not found.";
