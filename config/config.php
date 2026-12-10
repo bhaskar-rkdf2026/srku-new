@@ -85,3 +85,15 @@ if (session_status() === PHP_SESSION_NONE) {
     }
     session_start();
 }
+
+// ============================================================================
+// EMAIL / SMTP CONFIGURATION (Direct Mail on Live + Optional SMTP)
+// ============================================================================
+if (!defined('MAIL_FROM_EMAIL')) define('MAIL_FROM_EMAIL', 'noreply@srku.edu.in');
+if (!defined('MAIL_FROM_NAME'))  define('MAIL_FROM_NAME', 'SRKU Central CMS');
+// Leave SMTP_HOST empty to use live server PHP mail(), or fill SMTP credentials to send via SMTP
+if (!defined('SMTP_HOST'))   define('SMTP_HOST', getenv('SMTP_HOST') ?: '');
+if (!defined('SMTP_PORT'))   define('SMTP_PORT', (int)(getenv('SMTP_PORT') ?: 587));
+if (!defined('SMTP_USER'))   define('SMTP_USER', getenv('SMTP_USER') ?: '');
+if (!defined('SMTP_PASS'))   define('SMTP_PASS', getenv('SMTP_PASS') ?: '');
+if (!defined('SMTP_SECURE')) define('SMTP_SECURE', getenv('SMTP_SECURE') ?: 'tls'); // 'tls' or 'ssl'
