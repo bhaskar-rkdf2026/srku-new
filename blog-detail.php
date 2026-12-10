@@ -114,13 +114,20 @@ $relatedBlogs = getBlogs($article['category'], 4);
                     <?php endif; ?>
 
                     <?php if (!empty($article['short_description'])): ?>
-                        <div class="lead fw-normal text-muted mb-4 p-3 bg-light rounded-3 border-start border-4 border-danger" style="font-size: 1.1rem; line-height: 1.8;">
+                        <div class="fw-normal text-muted mb-4 p-3 bg-light rounded-3 border-start border-4 border-danger" style="font-size: 0.98rem; line-height: 1.7;">
                             <?php echo nl2br(sanitize($article['short_description'])); ?>
                         </div>
                     <?php endif; ?>
 
                     <!-- Article Body Content -->
-                    <div class="article-content text-dark" style="line-height: 1.95; font-size: 1.05rem;">
+                    <style>
+                        .article-content { font-size: 0.96rem; line-height: 1.75; color: #334155; }
+                        .article-content p, .article-content li { font-size: 0.96rem; line-height: 1.75; }
+                        .article-content h2 { font-size: 1.35rem; font-weight: 700; color: #0e1f45; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+                        .article-content h3 { font-size: 1.18rem; font-weight: 700; color: #0e1f45; margin-top: 1.3rem; margin-bottom: 0.6rem; }
+                        .article-content h4 { font-size: 1.05rem; font-weight: 700; color: #0e1f45; margin-top: 1.1rem; margin-bottom: 0.5rem; }
+                    </style>
+                    <div class="article-content text-dark">
                         <?php echo $article['content']; ?>
                     </div>
 

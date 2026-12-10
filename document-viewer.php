@@ -222,6 +222,7 @@ if (!$doc && !empty($slug)) {
 
 // 5. Match by fileParam
 if (!$doc && !empty($fileParam)) {
+    $documentsRegistry = $documentsRegistry ?? [];
     $searchBase = basename($fileParam);
     foreach ($documentsRegistry as $k => $item) {
         if (basename($item['pdf_path']) === $searchBase || $item['pdf_path'] === $fileParam) {
@@ -271,7 +272,7 @@ if (!$doc && !empty($normKey)) {
         foreach ($files as $file) {
             if (!preg_match('/\.pdf$/i', $file)) continue;
             $normFileWord = preg_replace('/[^a-z0-9]/', '', strtolower($file));
-            if ($normFileWord === $normSlugWord || strpos($normFileWord, $normSlugWord) !== false || strpos($normSlugWord, $normFileWord) !== false) {
+            if ($normSlugWord !== '' && $normFileWord !== '' && ($normFileWord === $normSlugWord || strpos($normFileWord, $normSlugWord) !== false || strpos($normSlugWord, $normFileWord) !== false)) {
                 $cleanTitle = ucwords(str_replace(['-', '_', '.pdf', '%20'], ' ', $file));
                 $relPath = str_replace(__DIR__ . '/', '', $dir . $file);
                 $doc = [
