@@ -33,6 +33,11 @@ if (!$article) {
     exit;
 }
 
+$articleSlug = $article['slug'] ?? $slug;
+$currentUrl = preg_match('/^[a-zA-Z0-9-]+$/', $articleSlug)
+    ? BASE_URL . 'blog/' . $articleSlug
+    : BASE_URL . 'blog-detail.php?slug=' . urlencode($articleSlug);
+
 $pageTitle = sanitize($article['title']) . " | SRKU Blog & Articles";
 $pageDesc = sanitize($article['short_description'] ?? substr(strip_tags($article['content']), 0, 160));
 $pageKeywords = sanitize($article['title']) . ", SRKU Article, University Blog, " . sanitize($article['category'] ?? 'Campus Life');
@@ -136,7 +141,7 @@ $relatedBlogs = getBlogs($article['category'], 4);
                         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
                             <div class="d-flex align-items-center gap-2">
                                 <span class="fw-bold text-navy small"><i class="fas fa-share-alt me-1 text-danger"></i> Share Article:</span>
-                                <a href="https://api.whatsapp.com/send?text=<?php echo urlencode($article['title'] . ' ' . $currentUrl); ?>" target="_blank" class="btn btn-sm btn-outline-success rounded-circle" style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center;" title="Share on WhatsApp">
+                                <a href="https://api.whatsapp.com/send?text=<?php echo urlencode($currentUrl); ?>" target="_blank" class="btn btn-sm btn-outline-success rounded-circle" style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center;" title="Share on WhatsApp">
                                     <i class="fab fa-whatsapp"></i>
                                 </a>
                                 <a href="https://www.facebook.com/sharer/sharer.php?u=<?php echo urlencode($currentUrl); ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-circle" style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center;" title="Share on Facebook">
