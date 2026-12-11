@@ -276,13 +276,18 @@ $aboutMilestoneStats = [
 
         <div class="vm-panel-wrap reveal">
             <div class="vm-panel active" id="vm-panel-vision" role="tabpanel">
-                <p class="vm-panel__quote">&ldquo;<?php echo sanitize(getSetting('vision_quote', 'Learn about Education that helps Society')); ?>&rdquo;</p>
-                <p class="vm-panel__text">
+                <p class="vm-panel__quote text-center" style="text-align: center !important;">&ldquo;<?php echo sanitize(getSetting('vision_quote', 'Learn about Education that helps Society')); ?>&rdquo;</p>
+                <p class="vm-panel__text text-center" style="text-align: center !important;">
                     <?php echo sanitize(getSetting('vision_text', 'Sarvepalli Radhakrishnan University is an academic fraternity of individuals dedicated to the motto of "Learn about Education that helps Society". To emerge as a World-Class University in creating and disseminating knowledge, and providing students a unique learning experience in Science, Technology, Medicine, Management and other areas of life that will best serve the world and betterment of society. To create a knowledge-based society with scientific temper, team spirit, and dignity of labour to face global competitive challenges.')); ?>
                 </p>
             </div>
             <div class="vm-panel" id="vm-panel-mission" role="tabpanel">
-                <ul class="vm-panel__list">
+                <style>
+                    #vm-panel-mission .vm-panel__list { text-align: center !important; }
+                    #vm-panel-mission .vm-panel__list li { padding-left: 0 !important; }
+                    #vm-panel-mission .vm-panel__list li::before { position: static !important; margin-right: 8px; }
+                </style>
+                <ul class="vm-panel__list mx-auto text-center" style="text-align: center !important;">
                     <li>Sarvepalli Radhakrishnan University is a nurturing ground for an individual's holistic growth to make effective contribution to the society in a dynamic environment. To evolve and develop skill-based systems for effective delivery of knowledge so as to equip young professionals with dedication and commitment to excellence in all spheres of life &amp; society.</li>
                     <li>Facilitate intellectual stimulation to generate, maintain, and disseminate knowledge.</li>
                     <li>Empower participants to meet the challenges of a collaborative and competitive globalized environment.</li>
@@ -438,225 +443,249 @@ $aboutMilestoneStats = [
 <!-- ═══════════════════════════════════════════════════════
      APEX BOARDS & ALL COMMITTEES SHOWCASE
 ═══════════════════════════════════════════════════════ -->
+<style>
+    #all-committees p { text-align: left !important; }
+    .gov-pillar-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .gov-pillar-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(14, 31, 69, 0.08) !important;
+        border-color: #cbd5e1;
+    }
+    .committee-card-clean {
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .committee-card-clean:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(14, 31, 69, 0.08) !important;
+        border-color: rgba(122, 11, 13, 0.25);
+    }
+</style>
 <section class="py-5 bg-cream position-relative" id="all-committees">
     <span id="board-management-showcase" style="position:absolute; top:-70px;"></span>
     <div class="container-xl py-3">
-        <div class="row align-items-center mb-4 g-3">
-            <div class="col-12 col-lg-10">
+        <!-- Section Header -->
+        <div class="row align-items-end mb-4 pb-2 g-3">
+            <div class="col-12 col-lg-8">
                 <span class="section-subtitle">STATUTORY APEX GOVERNANCE &amp; COMMITTEES</span>
                 <h2 class="section-title mb-2">Apex Boards &amp; <span>All Committees</span></h2>
-                <p class="text-muted mb-0" style="max-width:820px; font-size:0.95rem;">
-                    Constituted under the statutory mandate of MP Niji Vishwavidyalaya Adhiniyam 2007, UGC regulations, and statutory councils. Explore the apex executive organs, Board of Management, Board Members, and all statutory student welfare and redressal committees.
+                <p class="text-muted mb-0" style="max-width: 720px; font-size: 0.95rem; line-height: 1.65;">
+                    Constituted under the statutory mandate of MP Niji Vishwavidyalaya Adhiniyam 2007, UGC regulations, and statutory councils. Explore our apex executive organs, Board of Management, and statutory student welfare cells.
                 </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                <a href="<?php echo BASE_URL; ?>document/board-of-management" class="btn btn-navy px-4 py-2 rounded-pill shadow-sm fw-semibold">
+                    <i class="fas fa-landmark me-2"></i> Board of Management
+                </a>
             </div>
         </div>
 
-        <!-- Representation Highlights Grid -->
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+        <!-- 4 Governance Pillars (Clean Spacious Grid) -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 g-lg-4 mb-5">
             <div class="col">
-                <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle bg-navy text-white d-flex align-items-center justify-content-center" style="width:48px; height:48px; font-size:1.2rem; flex-shrink:0;">
+                <div class="card h-100 p-4 shadow-xs bg-white gov-pillar-card">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(14,31,69,0.08); color:#0e1f45; font-size:1.15rem;">
                             <i class="fas fa-briefcase"></i>
                         </div>
                         <div>
                             <h6 class="fw-bold text-navy mb-0">Sponsoring Body</h6>
-                            <span class="text-muted small">RKDF Education Society</span>
+                            <span class="text-muted" style="font-size:0.78rem;">RKDF Education Society</span>
                         </div>
                     </div>
-                    <p class="text-muted small mt-2 mb-0" style="line-height:1.5;">Nominees providing institutional resource planning, endowment governance, and development oversight.</p>
+                    <p class="text-muted small mb-0" style="line-height:1.6;">Nominees providing institutional resource planning, endowment governance, and development oversight.</p>
                 </div>
             </div>
             <div class="col">
-                <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle bg-maroon text-white d-flex align-items-center justify-content-center" style="width:48px; height:48px; font-size:1.2rem; flex-shrink:0;">
+                <div class="card h-100 p-4 shadow-xs bg-white gov-pillar-card">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(122,11,13,0.08); color:#7A0B0D; font-size:1.15rem;">
                             <i class="fas fa-book-reader"></i>
                         </div>
                         <div>
                             <h6 class="fw-bold text-navy mb-0">Eminent Academics</h6>
-                            <span class="text-muted small">Senior Faculty &amp; Deans</span>
+                            <span class="text-muted" style="font-size:0.78rem;">Senior Faculty &amp; Deans</span>
                         </div>
                     </div>
-                    <p class="text-muted small mt-2 mb-0" style="line-height:1.5;">Distinguished professors shaping curriculum design, NEP 2020 alignments, and doctoral research review.</p>
+                    <p class="text-muted small mb-0" style="line-height:1.6;">Distinguished professors shaping curriculum design, NEP 2020 alignments, and doctoral research review.</p>
                 </div>
             </div>
             <div class="col">
-                <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center" style="width:48px; height:48px; font-size:1.2rem; flex-shrink:0;">
+                <div class="card h-100 p-4 shadow-xs bg-white gov-pillar-card">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(245,158,11,0.12); color:#b45309; font-size:1.15rem;">
                             <i class="fas fa-chart-line"></i>
                         </div>
                         <div>
                             <h6 class="fw-bold text-navy mb-0">Industry &amp; Admin</h6>
-                            <span class="text-muted small">Corporate Experts</span>
+                            <span class="text-muted" style="font-size:0.78rem;">Corporate Experts</span>
                         </div>
                     </div>
-                    <p class="text-muted small mt-2 mb-0" style="line-height:1.5;">External industry stalwarts steering collaborative MoUs, corporate recruitment, and incubation.</p>
+                    <p class="text-muted small mb-0" style="line-height:1.6;">External industry stalwarts steering collaborative MoUs, corporate recruitment, and incubation.</p>
                 </div>
             </div>
             <div class="col">
-                <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width:48px; height:48px; font-size:1.2rem; flex-shrink:0;">
+                <div class="card h-100 p-4 shadow-xs bg-white gov-pillar-card">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(22,163,74,0.1); color:#15803d; font-size:1.15rem;">
                             <i class="fas fa-balance-scale"></i>
                         </div>
                         <div>
                             <h6 class="fw-bold text-navy mb-0">Statutory Secretariat</h6>
-                            <span class="text-muted small">Registrar's Office</span>
+                            <span class="text-muted" style="font-size:0.78rem;">Registrar's Office</span>
                         </div>
                     </div>
-                    <p class="text-muted small mt-2 mb-0" style="line-height:1.5;">Ensuring total compliance with UGC, MPPURC, regulatory councils, and statutory record audit.</p>
+                    <p class="text-muted small mb-0" style="line-height:1.6;">Ensuring total compliance with UGC, MPPURC, regulatory councils, and statutory record audit.</p>
                 </div>
             </div>
         </div>
 
-        <!-- Featured Members Strip -->
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white reveal mb-4" style="border-left: 5px solid #7A0B0D !important;">
-            <div class="row align-items-center g-3">
-                <div class="col-12 col-lg-7">
+        <!-- Featured Board Directory Strip (Refined Navy Accent) -->
+        <div class="rounded-4 p-4 p-lg-5 text-white shadow-sm mb-5 position-relative overflow-hidden" style="background: linear-gradient(135deg, #0e1f45 0%, #1c3163 65%, #7A0B0D 100%);">
+            <div class="row align-items-center g-3 position-relative" style="z-index:2;">
+                <div class="col-12 col-lg-8">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span class="badge bg-danger text-white px-3 py-1 rounded-pill small fw-bold">Apex Statutory Governance</span>
-                        <span class="text-muted small"><i class="fas fa-calendar-check me-1 text-primary"></i> Academic Year 2026-27</span>
+                        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill small fw-bold">Apex Statutory Governance</span>
+                        <span class="text-white-50 small fw-medium"><i class="fas fa-calendar-check me-1 text-warning"></i> Academic Year 2026-27</span>
                     </div>
-                    <h5 class="fw-bold text-navy mb-1">Board of Management &amp; Governing Body Directory</h5>
-                    <p class="text-muted small mb-0">
+                    <h4 class="fw-bold text-white mb-2">Board of Management &amp; Governing Body Directory</h4>
+                    <p class="text-white-50 small mb-0" style="max-width: 650px; line-height: 1.6;">
                         Explore complete details of university board members, statutory executive functions, regulatory mandates, and gazette notifications.
                     </p>
                 </div>
-                <div class="col-12 col-lg-5 text-lg-end">
-                    <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                        <a href="<?php echo BASE_URL; ?>document/board-of-management" class="btn btn-navy px-4 py-2 rounded-pill shadow-sm">
-                            <i class="fas fa-landmark me-1"></i> Board of Management
-                        </a>
-                    </div>
+                <div class="col-12 col-lg-4 text-lg-end">
+                    <a href="<?php echo BASE_URL; ?>document/board-of-management" class="btn btn-light text-navy fw-bold px-4 py-2 rounded-pill shadow-sm">
+                        <i class="fas fa-file-alt text-danger me-2"></i> View Directory
+                    </a>
                 </div>
             </div>
         </div>
 
         <!-- All Statutory Committees Grid -->
-        <div class="mt-4 pt-2">
-            <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+        <div class="pt-2">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
                 <div>
-                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill small fw-bold mb-1">Mandatory Statutory Bodies</span>
-                    <h4 class="fw-bold text-navy mb-0">University Statutory Committees &amp; Cells</h4>
+                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-3 py-1 rounded-pill small fw-bold mb-2">Mandatory Statutory Bodies</span>
+                    <h3 class="h4 fw-bold text-navy mb-0">University Statutory Committees &amp; Cells</h3>
                 </div>
-                <a href="<?php echo BASE_URL; ?>grievance.php" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1 mt-2 mt-sm-0">
+                <a href="<?php echo BASE_URL; ?>grievance.php" class="btn btn-outline-danger rounded-pill px-4 py-2 fw-semibold btn-sm">
                     <i class="fas fa-balance-scale me-1"></i> Online Grievance Portal
                 </a>
             </div>
 
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 g-lg-4">
                 <!-- 1. Student Grievance -->
                 <div class="col">
-                    <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center" style="width:42px; height:42px; font-size:1.1rem; flex-shrink:0;">
+                    <div class="card h-100 p-4 shadow-xs bg-white committee-card-clean d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(220,38,38,0.1); color:#dc2626; font-size:1.1rem;">
                                 <i class="fas fa-user-shield"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold text-navy mb-1">Student Grievance Committee</h6>
-                                <p class="text-muted small mb-2" style="font-size:0.84rem; line-height:1.4;">Dedicated redressal mechanism for academic, administrative, and student life queries.</p>
-                                <div class="d-flex flex-wrap gap-2 align-items-center">
-                                    <a href="<?php echo BASE_URL; ?>document/student-grievance-committee" class="text-danger small fw-semibold text-decoration-none">
-                                        <i class="fas fa-file-pdf me-1"></i> View Committee
-                                    </a>
-                                    <span class="text-muted small">&middot;</span>
-                                    <a href="<?php echo BASE_URL; ?>grievance.php" class="text-navy small fw-semibold text-decoration-none">
-                                        <i class="fas fa-paper-plane me-1"></i> Lodge Grievance
-                                    </a>
-                                </div>
-                            </div>
+                            <h6 class="fw-bold text-navy mb-0">Student Grievance Committee</h6>
+                        </div>
+                        <p class="text-muted small mb-3" style="line-height:1.6;">Dedicated redressal mechanism for academic, administrative, and student life queries.</p>
+                        <div class="mt-auto pt-3 border-top d-flex flex-wrap gap-3 align-items-center">
+                            <a href="<?php echo BASE_URL; ?>document/student-grievance-committee" class="text-danger small fw-semibold text-decoration-none">
+                                <i class="fas fa-file-pdf me-1"></i> View Committee
+                            </a>
+                            <a href="<?php echo BASE_URL; ?>grievance.php" class="text-navy small fw-semibold text-decoration-none ms-auto">
+                                <i class="fas fa-paper-plane me-1"></i> Lodge Grievance
+                            </a>
                         </div>
                     </div>
                 </div>
 
                 <!-- 2. Anti Ragging -->
                 <div class="col">
-                    <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center" style="width:42px; height:42px; font-size:1.1rem; flex-shrink:0;">
+                    <div class="card h-100 p-4 shadow-xs bg-white committee-card-clean d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(245,158,11,0.12); color:#b45309; font-size:1.1rem;">
                                 <i class="fas fa-hand-paper"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold text-navy mb-1">Anti-Ragging Committee</h6>
-                                <p class="text-muted small mb-2" style="font-size:0.84rem; line-height:1.4;">Strict zero-tolerance policy against ragging with 24x7 squad monitoring and helpline.</p>
-                                <a href="<?php echo BASE_URL; ?>document/anti-ragging" class="text-danger small fw-semibold text-decoration-none">
-                                    <i class="fas fa-file-pdf me-1"></i> Constitution &amp; Guidelines
-                                </a>
-                            </div>
+                            <h6 class="fw-bold text-navy mb-0">Anti-Ragging Committee</h6>
+                        </div>
+                        <p class="text-muted small mb-3" style="line-height:1.6;">Strict zero-tolerance policy against ragging with 24&times;7 squad monitoring and helpline.</p>
+                        <div class="mt-auto pt-3 border-top">
+                            <a href="<?php echo BASE_URL; ?>document/anti-ragging" class="text-danger small fw-semibold text-decoration-none">
+                                <i class="fas fa-file-pdf me-1"></i> Constitution &amp; Guidelines
+                            </a>
                         </div>
                     </div>
                 </div>
 
                 <!-- 3. Internal Complaints Committee (Women Grievance) -->
                 <div class="col">
-                    <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="rounded-circle bg-maroon text-white d-flex align-items-center justify-content-center" style="width:42px; height:42px; font-size:1.1rem; flex-shrink:0;">
+                    <div class="card h-100 p-4 shadow-xs bg-white committee-card-clean d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(122,11,13,0.1); color:#7A0B0D; font-size:1.1rem;">
                                 <i class="fas fa-female"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold text-navy mb-1">Women Grievance / ICC</h6>
-                                <p class="text-muted small mb-2" style="font-size:0.84rem; line-height:1.4;">Constituted as per POSH Act 2013 ensuring safety and gender dignity of women on campus.</p>
-                                <a href="<?php echo BASE_URL; ?>document/women-grievance-committee" class="text-danger small fw-semibold text-decoration-none">
-                                    <i class="fas fa-file-pdf me-1"></i> Members &amp; SOP
-                                </a>
-                            </div>
+                            <h6 class="fw-bold text-navy mb-0">Women Grievance / ICC</h6>
+                        </div>
+                        <p class="text-muted small mb-3" style="line-height:1.6;">Constituted as per POSH Act 2013 ensuring safety and gender dignity of women on campus.</p>
+                        <div class="mt-auto pt-3 border-top">
+                            <a href="<?php echo BASE_URL; ?>document/women-grievance-committee" class="text-danger small fw-semibold text-decoration-none">
+                                <i class="fas fa-file-pdf me-1"></i> Members &amp; SOP
+                            </a>
                         </div>
                     </div>
                 </div>
 
                 <!-- 4. OBC & Minority Committee -->
                 <div class="col">
-                    <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="rounded-circle bg-navy text-white d-flex align-items-center justify-content-center" style="width:42px; height:42px; font-size:1.1rem; flex-shrink:0;">
+                    <div class="card h-100 p-4 shadow-xs bg-white committee-card-clean d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(14,31,69,0.08); color:#0e1f45; font-size:1.1rem;">
                                 <i class="fas fa-users"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold text-navy mb-1">OBC &amp; Minority Committee</h6>
-                                <p class="text-muted small mb-2" style="font-size:0.84rem; line-height:1.4;">Empowerment, scholarship awareness, and academic handholding for minority &amp; OBC students.</p>
-                                <a href="<?php echo BASE_URL; ?>document/obc-minority" class="text-danger small fw-semibold text-decoration-none">
-                                    <i class="fas fa-file-pdf me-1"></i> Notification &amp; Members
-                                </a>
-                            </div>
+                            <h6 class="fw-bold text-navy mb-0">OBC &amp; Minority Committee</h6>
+                        </div>
+                        <p class="text-muted small mb-3" style="line-height:1.6;">Empowerment, scholarship awareness, and academic handholding for minority &amp; OBC students.</p>
+                        <div class="mt-auto pt-3 border-top">
+                            <a href="<?php echo BASE_URL; ?>document/obc-minority" class="text-danger small fw-semibold text-decoration-none">
+                                <i class="fas fa-file-pdf me-1"></i> Notification &amp; Members
+                            </a>
                         </div>
                     </div>
                 </div>
 
                 <!-- 5. SC & ST Grievance Committee -->
                 <div class="col">
-                    <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width:42px; height:42px; font-size:1.1rem; flex-shrink:0;">
+                    <div class="card h-100 p-4 shadow-xs bg-white committee-card-clean d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(22,163,74,0.1); color:#15803d; font-size:1.1rem;">
                                 <i class="fas fa-shield-alt"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold text-navy mb-1">SC &amp; ST Grievance Committee</h6>
-                                <p class="text-muted small mb-2" style="font-size:0.84rem; line-height:1.4;">Safeguarding constitutional rights, welfare schemes, and non-discrimination on premises.</p>
-                                <a href="<?php echo BASE_URL; ?>document/sc-st-grievance-committee" class="text-danger small fw-semibold text-decoration-none">
-                                    <i class="fas fa-file-pdf me-1"></i> Committee Notification
-                                </a>
-                            </div>
+                            <h6 class="fw-bold text-navy mb-0">SC &amp; ST Grievance Committee</h6>
+                        </div>
+                        <p class="text-muted small mb-3" style="line-height:1.6;">Safeguarding constitutional rights, welfare schemes, and non-discrimination on premises.</p>
+                        <div class="mt-auto pt-3 border-top">
+                            <a href="<?php echo BASE_URL; ?>document/sc-st-grievance-committee" class="text-danger small fw-semibold text-decoration-none">
+                                <i class="fas fa-file-pdf me-1"></i> Committee Notification
+                            </a>
                         </div>
                     </div>
                 </div>
 
                 <!-- 6. Equal Opportunity Cell -->
                 <div class="col">
-                    <div class="card h-100 p-3 border-0 shadow-sm rounded-3 bg-white">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center" style="width:42px; height:42px; font-size:1.1rem; flex-shrink:0;">
+                    <div class="card h-100 p-4 shadow-xs bg-white committee-card-clean d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px; height:44px; background: rgba(2,132,199,0.1); color:#0284c7; font-size:1.1rem;">
                                 <i class="fas fa-universal-access"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold text-navy mb-1">Equal Opportunity Cell</h6>
-                                <p class="text-muted small mb-2" style="font-size:0.84rem; line-height:1.4;">Ensuring barrier-free campus access, assistive tools, and equal growth opportunities for all.</p>
-                                <a href="<?php echo BASE_URL; ?>document/equal-opportunity-cell" class="text-danger small fw-semibold text-decoration-none">
-                                    <i class="fas fa-file-pdf me-1"></i> Cell Details &amp; Mandate
-                                </a>
-                            </div>
+                            <h6 class="fw-bold text-navy mb-0">Equal Opportunity Cell</h6>
+                        </div>
+                        <p class="text-muted small mb-3" style="line-height:1.6;">Ensuring barrier-free campus access, assistive tools, and equal growth opportunities for all.</p>
+                        <div class="mt-auto pt-3 border-top">
+                            <a href="<?php echo BASE_URL; ?>document/equal-opportunity-cell" class="text-danger small fw-semibold text-decoration-none">
+                                <i class="fas fa-file-pdf me-1"></i> Cell Details &amp; Mandate
+                            </a>
                         </div>
                     </div>
                 </div>
