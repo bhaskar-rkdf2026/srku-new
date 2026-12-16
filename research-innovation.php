@@ -135,6 +135,8 @@ $resPhdBoxDesc = getSetting('research_phd_box_desc', 'Download the official pres
                     </p>
                 </div>
             </div>
+        </div>
+
         <!-- Research Policies & Statutory Guidelines Grid -->
         <div class="mt-5 pt-4 border-top">
             <div class="text-center mb-4">
