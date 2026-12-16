@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_page'])) {
     $banner_title = sanitize($_POST['banner_title'] ?? '');
     $banner_subtitle = sanitize($_POST['banner_subtitle'] ?? '');
     $banner_img = sanitize($_POST['banner_img'] ?? '');
-    $content = $_POST['content'] ?? '';
+    $content = sanitizeRichHtml($_POST['content'] ?? '');
     $meta_desc = sanitize($_POST['meta_description'] ?? '');
 
     if (empty($slug)) {

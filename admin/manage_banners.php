@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_hero_video'])) {
         if (in_array($ext, $allowedVideoExts)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
             if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+                mkdir($uploadDir, 0755, true);
             }
             $newFileName = 'hero_video_' . time() . '.' . $ext;
             $targetPath = $uploadDir . $newFileName;
@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_hero_video'])) {
         if (in_array($ext, $allowedImgExts)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
             if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+                mkdir($uploadDir, 0755, true);
             }
             $newFileName = 'hero_fallback_' . time() . '.' . $ext;
             $targetPath = $uploadDir . $newFileName;

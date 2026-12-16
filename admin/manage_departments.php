@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ext = strtolower(pathinfo($_FILES['image_file']['name'], PATHINFO_EXTENSION));
         if (in_array($ext, $allowed)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/07/';
-            if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
             $fn = 'dept_' . time() . '.' . $ext;
             if (move_uploaded_file($_FILES['image_file']['tmp_name'], $uploadDir . $fn)) {
                 $image = 'assets/uploads/2026/07/' . $fn;
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ext = strtolower(pathinfo($_FILES['dean_photo_file']['name'], PATHINFO_EXTENSION));
         if (in_array($ext, $allowed)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
-            if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
             $fn = 'dean_' . time() . '.' . $ext;
             if (move_uploaded_file($_FILES['dean_photo_file']['tmp_name'], $uploadDir . $fn)) {
                 $deanPhoto = 'assets/uploads/2026/08/' . $fn;

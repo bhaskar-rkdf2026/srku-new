@@ -63,7 +63,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['forgot_attempts'] = 0;
                 $_SESSION['forgot_last_attempt'] = 0;
             }
-            if ($_SESSION['forgot_attempts'] >= 3 && (time() - $_SESSION['forgot_last_attempt']) < 900) {
+            if (!rateLimitAllow('admin_forgot', 3, 900)) {
+                $error = "Too many reset requests. Please wait 15 minutes before trying again.";
+            } elseif ($_SESSION['forgot_attempts'] >= 3 && (time() - $_SESSION['forgot_last_attempt']) < 900) {
                 $remainingMins = ceil((900 - (time() - $_SESSION['forgot_last_attempt'])) / 60);
                 $error = "Too many reset requests. Please wait {$remainingMins} minutes before trying again.";
             } elseif ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -130,8 +132,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (!$resetTokenValid) {
                 $error = "This password reset link is invalid or has expired.";
-            } elseif (strlen($newPass) < 6) {
-                $error = "New password must be at least 6 characters long.";
+            } elseif (strlen($newPass) < 10 || !preg_match('/[A-Za-z]/', $newPass) || !preg_match('/[0-9]/', $newPass)) {
+                $error = "New password must be at least 10 characters and contain both letters and numbers.";
             } elseif ($newPass !== $confirmPass) {
                 $error = "New password and confirm password do not match.";
             } else {
@@ -155,7 +157,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['last_failed_attempt'] = 0;
             }
 
-            if ($_SESSION['login_failed_attempts'] >= 5 && (time() - $_SESSION['last_failed_attempt']) < 900) {
+            if (!rateLimitCheck('admin_login_fail', 5, 900)) {
+                // IP-based lockout: bots cannot bypass this by discarding the session cookie
+                securityLog('ADMIN_LOGIN_LOCKED', 'too many failed logins');
+                $error = "Too many failed login attempts. For security, please wait 15 minutes before trying again.";
+            } elseif ($_SESSION['login_failed_attempts'] >= 5 && (time() - $_SESSION['last_failed_attempt']) < 900) {
                 $remainingMins = ceil((900 - (time() - $_SESSION['last_failed_attempt'])) / 60);
                 $error = "Too many failed login attempts. For security, please wait {$remainingMins} minutes before trying again.";
             } else {
@@ -169,6 +175,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $user = $stmt->fetch();
 
                     if ($user && password_verify($password, $user['password'])) {
+                        rateLimitClear('admin_login_fail');
+                        securityLog('ADMIN_LOGIN_OK', 'user=' . $user['username']);
                         session_regenerate_id(true);
                         $_SESSION['admin_logged_in'] = true;
                         $_SESSION['admin_user'] = $user['username'];
@@ -179,6 +187,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     } else {
                         $_SESSION['login_failed_attempts'] = ($_SESSION['login_failed_attempts'] ?? 0) + 1;
                         $_SESSION['last_failed_attempt'] = time();
+                        rateLimitRecord('admin_login_fail');
+                        securityLog('ADMIN_LOGIN_FAIL', 'user=' . $username);
+                        usleep(800000); // slow down password-guessing bots
                         $error = "Invalid username or password credentials.";
                     }
                 } else {

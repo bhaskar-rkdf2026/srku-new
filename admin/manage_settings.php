@@ -14,8 +14,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['change_admin_
 
     if (!$uRow || !password_verify($currentPass, $uRow['password'])) {
         setFlashMsg('danger', 'Current password is incorrect.');
-    } elseif (strlen($newPass) < 6) {
-        setFlashMsg('danger', 'New password must be at least 6 characters long.');
+    } elseif (strlen($newPass) < 10 || !preg_match('/[A-Za-z]/', $newPass) || !preg_match('/[0-9]/', $newPass)) {
+        setFlashMsg('danger', 'New password must be at least 10 characters and contain both letters and numbers.');
     } elseif ($newPass !== $confirmPass) {
         setFlashMsg('danger', 'New password and confirm password do not match.');
     } else {
@@ -37,7 +37,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_settings
         if (in_array($ext, $allowedVideoExts)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
             if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+                mkdir($uploadDir, 0755, true);
             }
             $newFileName = 'hero_video_' . time() . '.' . $ext;
             $targetPath = $uploadDir . $newFileName;
@@ -54,7 +54,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_settings
         if (in_array($ext, $allowedImgExts)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
             if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+                mkdir($uploadDir, 0755, true);
             }
             $newFileName = 'hero_fallback_' . time() . '.' . $ext;
             $targetPath = $uploadDir . $newFileName;
@@ -88,7 +88,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_settings
             if ($ext === 'pdf') {
                 $pdfDir = __DIR__ . '/../assets/uploads/pdf/';
                 if (!is_dir($pdfDir)) {
-                    mkdir($pdfDir, 0777, true);
+                    mkdir($pdfDir, 0755, true);
                 }
                 $baseName = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($_FILES[$fileInput]['name'], PATHINFO_FILENAME));
                 $targetName = $baseName . '_' . time() . '.pdf';
@@ -222,6 +222,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_settings
         'rkdf_parent_feedback_pdf' => $uploadedPdfs['rkdf_parent_feedback_pdf'] ?? sanitize($_POST['rkdf_parent_feedback_pdf'] ?? 'assets/pdf/rkdf-ist/feedback/parent-feedback.pdf'),
         'rkdf_contact_email' => sanitize($_POST['rkdf_contact_email'] ?? 'deanengg@srku.edu.in'),
         'rkdf_contact_phone' => sanitize($_POST['rkdf_contact_phone'] ?? '0755 – 4911204'),
+
+        // Section 15: Google reCAPTCHA v2 Security
+        'recaptcha_site_key' => trim((string)($_POST['recaptcha_site_key'] ?? '')),
+        'recaptcha_secret_key' => trim((string)($_POST['recaptcha_secret_key'] ?? '')),
     ];
 
     $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
@@ -287,6 +291,10 @@ $statYears = getSetting('stat_years', '31st');
 $statCampusAcres = getSetting('stat_campus_acres', '100+');
 $statHospitalBeds = getSetting('stat_hospital_beds', '350+');
 $statPatents = getSetting('stat_patents', '50+');
+
+// Section 15: Google reCAPTCHA v2
+$recaptchaSiteKey = getSetting('recaptcha_site_key', '');
+$recaptchaSecretKey = getSetting('recaptcha_secret_key', '');
 
 // Section 7: Founder Chairman & Vision
 $chairmanName = getSetting('chairman_name', 'Dr. Sunil Kapoor');
@@ -379,6 +387,7 @@ $rkdfContactPhone = getSetting('rkdf_contact_phone', '0755 – 4911204');
     <a href="#alumni-section" class="btn btn-sm btn-outline-success fw-bold rounded-pill"><i class="fas fa-user-graduate me-1"></i> 12. Alumni Portal</a>
     <a href="#career-section" class="btn btn-sm btn-outline-primary fw-bold rounded-pill"><i class="fas fa-briefcase me-1"></i> 13. Careers &amp; Openings</a>
     <a href="#rkdf-feedback-section" class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill"><i class="fas fa-poll me-1"></i> 14. RKDF Feedback Forms</a>
+    <a href="#recaptcha-section" class="btn btn-sm btn-outline-success fw-bold rounded-pill"><i class="fas fa-shield-alt me-1"></i> 15. Google reCAPTCHA v2</a>
 </div>
 
 <div style="max-width: 980px;">
@@ -982,6 +991,29 @@ $rkdfContactPhone = getSetting('rkdf_contact_phone', '0755 – 4911204');
                 <div class="col-md-6">
                     <label class="form-label fw-bold text-dark small">Helpdesk Contact Phone</label>
                     <input type="text" name="rkdf_contact_phone" class="form-control form-control-sm" value="<?php echo sanitize($rkdfContactPhone); ?>">
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 15: Google reCAPTCHA v2 Security -->
+        <div class="admin-form-section mt-5" id="recaptcha-section">
+            <div class="admin-form-section-title">
+                <i class="fas fa-shield-alt text-success"></i> Section 15: Google reCAPTCHA v2 (All Public Forms)
+            </div>
+            <p class="small text-muted mb-3">
+                Enter your <strong>Google reCAPTCHA v2 ("I'm not a robot" Checkbox)</strong> keys from
+                <a href="https://www.google.com/recaptcha/admin" target="_blank" rel="noopener">Google reCAPTCHA Admin</a>.
+                On <code>localhost</code>, Google's official test keys are used automatically if these fields are left blank.
+                On the live server, reCAPTCHA activates as soon as both keys are saved here.
+            </p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-dark small">reCAPTCHA v2 Site Key</label>
+                    <input type="text" name="recaptcha_site_key" class="form-control form-control-sm font-monospace" placeholder="6Le..." value="<?php echo sanitize($recaptchaSiteKey); ?>">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-dark small">reCAPTCHA v2 Secret Key</label>
+                    <input type="text" name="recaptcha_secret_key" class="form-control form-control-sm font-monospace" placeholder="6Le..." value="<?php echo sanitize($recaptchaSecretKey); ?>">
                 </div>
             </div>
         </div>

@@ -40,7 +40,7 @@ if ($reqMethod === 'POST' && isset($_FILES['logo_upload']) && $_FILES['logo_uplo
     $allowed = ['jpg', 'jpeg', 'png', 'webp', 'svg'];
     if (in_array($ext, $allowed)) {
         $targetDir = __DIR__ . '/../assets/images/';
-        if (!is_dir($targetDir)) mkdir($targetDir, 0777, true);
+        if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
         $fileName = 'logo_' . time() . '.' . $ext;
         if (move_uploaded_file($file['tmp_name'], $targetDir . $fileName)) {
             $uploadedLogoUrl = 'assets/images/' . $fileName;
@@ -131,7 +131,7 @@ if ($reqMethod === 'POST' && (isset($_POST['save_brand_settings']) || isset($_PO
         $allowed = ['jpg', 'jpeg', 'png', 'webp', 'svg'];
         if (in_array($ext, $allowed)) {
             $targetDir = __DIR__ . '/../assets/images/';
-            if (!is_dir($targetDir)) mkdir($targetDir, 0777, true);
+            if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
             $fileName = 'logo_' . time() . '.' . $ext;
             if (move_uploaded_file($file['tmp_name'], $targetDir . $fileName)) {
                 @copy($targetDir . $fileName, __DIR__ . '/../assets/uploads/2026/07/' . $fileName);

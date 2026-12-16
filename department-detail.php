@@ -25,19 +25,24 @@ $enquiryErr = '';
 $enquiryMsg = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['submit_dept_enquiry'])) {
     requireCsrfToken();
-    $res = saveEnquiryLead(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        $_POST['course'] ?? $dept['name'],
-        $_POST['message'] ?? '',
-        'Department Page - ' . $dept['name']
-    );
-    if ($res['success']) {
-        $enquirySuccess = true;
-        $enquiryMsg = $res['message'];
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $enquiryErr = $rcCheck['error'];
     } else {
-        $enquiryErr = $res['error'];
+        $res = saveEnquiryLead(
+            $_POST['name'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            $_POST['course'] ?? $dept['name'],
+            $_POST['message'] ?? '',
+            'Department Page - ' . $dept['name']
+        );
+        if ($res['success']) {
+            $enquirySuccess = true;
+            $enquiryMsg = $res['message'];
+        } else {
+            $enquiryErr = $res['error'];
+        }
     }
 }
 
@@ -582,7 +587,7 @@ if (!function_exists('istPdf')) {
                     </div>
 
                     <?php
-                    $renderCourseCard = function($c) {
+                    $renderCourseCard = function($c) use ($isAlliedSciences) {
                         $specList = !empty($c['specializations']) ? array_map('trim', explode(',', $c['specializations'])) : [];
                         $cLvlLower = strtolower(trim($c['level'] ?? ''));
                         $cNameLower = strtolower(trim($c['course_name'] ?? ''));
@@ -695,15 +700,25 @@ if (!function_exists('istPdf')) {
                                             </span>
                                         <?php endif; ?>
                                     </div>
+                                    <?php
+                                    $courseSlugParam = urlencode($c['slug'] ?: $c['id']);
+                                    $courseLinkUrl = !empty($isAlliedSciences)
+                                        ? (BASE_URL . 'allied-course-options.php?slug=' . $courseSlugParam)
+                                        : (BASE_URL . 'course-detail.php?slug=' . $courseSlugParam);
+                                    $detailsBtnUrl = !empty($isAlliedSciences)
+                                        ? (BASE_URL . 'allied-course-options.php?slug=' . $courseSlugParam)
+                                        : (BASE_URL . 'course/' . $courseSlugParam);
+                                    $detailsBtnLabel = !empty($isAlliedSciences) ? 'Syllabus & Courses' : 'Details';
+                                    ?>
                                     <h4 class="h5 fw-bold text-navy mb-0">
-                                        <a href="<?php echo BASE_URL; ?>course-detail.php?slug=<?php echo urlencode($c['slug'] ?: $c['id']); ?>" class="text-navy text-decoration-none hover-danger">
+                                        <a href="<?php echo $courseLinkUrl; ?>" class="text-navy text-decoration-none hover-danger">
                                             <?php echo sanitize($c['course_name']); ?>
                                         </a>
                                     </h4>
                                 </div>
                                 <div class="d-flex gap-2 flex-shrink-0">
-                                    <a href="<?php echo BASE_URL; ?>course/<?php echo urlencode($c['slug'] ?: $c['id']); ?>" class="btn btn-sm btn-outline-secondary px-3 py-2 fw-semibold">
-                                        <i class="fas fa-info-circle me-1"></i> Details
+                                    <a href="<?php echo $detailsBtnUrl; ?>" class="btn btn-sm btn-outline-secondary px-3 py-2 fw-semibold">
+                                        <i class="fas fa-info-circle me-1"></i> <?php echo $detailsBtnLabel; ?>
                                     </a>
                                     <a href="<?php echo BASE_URL; ?>contact.php?course=<?php echo urlencode($c['course_name']); ?>" class="btn btn-sm btn-srku px-3 py-2 fw-semibold">
                                         <i class="fas fa-paper-plane me-1"></i> Apply Now
@@ -1212,6 +1227,7 @@ if (!function_exists('istPdf')) {
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_dept_enquiry" class="btn btn-warning w-100 fw-bold text-dark btn-sm py-2">
                             <i class="fas fa-check-circle me-1"></i> Submit Admission Enquiry
                         </button>

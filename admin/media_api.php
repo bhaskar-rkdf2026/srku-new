@@ -182,7 +182,7 @@ switch ($action) {
         $targetFullDir = __DIR__ . '/../' . $targetSubdir;
         
         if (!is_dir($targetFullDir)) {
-            mkdir($targetFullDir, 0777, true);
+            mkdir($targetFullDir, 0755, true);
         }
         
         $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];

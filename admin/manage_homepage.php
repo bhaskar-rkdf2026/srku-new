@@ -122,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_homepage_section
     $submittedTab = sanitize($_POST['section_tab'] ?? $_GET['tab'] ?? $tab ?? 'hero');
     
     $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
-    if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+    if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
 
     $settingsToSave = [];
 

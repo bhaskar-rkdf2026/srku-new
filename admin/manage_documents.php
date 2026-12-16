@@ -70,7 +70,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_document
         $targetDir = dirname(__DIR__) . '/' . $uploadSubdir;
 
         if (!is_dir($targetDir)) {
-            mkdir($targetDir, 0777, true);
+            mkdir($targetDir, 0755, true);
         }
 
         $targetFile = $targetDir . '/' . $cleanOrigName;

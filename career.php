@@ -10,21 +10,26 @@ $applyErr = '';
 $applyMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_career'])) {
     requireCsrfToken();
-    $name = $_POST['name'] ?? '';
-    $email = $_POST['email'] ?? '';
-    $phone = $_POST['phone'] ?? '';
-    $position = sanitize($_POST['position'] ?? 'Faculty');
-    $dept = sanitize($_POST['department'] ?? 'General');
-    $qualification = sanitize($_POST['qualification'] ?? 'N/A');
-    $experience = sanitize($_POST['experience'] ?? 'N/A');
-    
-    $customMsg = "Position: $position | Department: $dept | Qualification: $qualification | Experience: $experience";
-    $res = saveEnquiryLead($name, $email, $phone, "Career: $position ($dept)", $customMsg, "Career Portal Application");
-    if ($res['success']) {
-        $applySuccess = true;
-        $applyMsg = "Application submitted successfully! Our HR & Recruitment Cell will review your profile and contact shortlisted candidates.";
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $applyErr = $rcCheck['error'];
     } else {
-        $applyErr = $res['error'];
+        $name = $_POST['name'] ?? '';
+        $email = $_POST['email'] ?? '';
+        $phone = $_POST['phone'] ?? '';
+        $position = sanitize($_POST['position'] ?? 'Faculty');
+        $dept = sanitize($_POST['department'] ?? 'General');
+        $qualification = sanitize($_POST['qualification'] ?? 'N/A');
+        $experience = sanitize($_POST['experience'] ?? 'N/A');
+        
+        $customMsg = "Position: $position | Department: $dept | Qualification: $qualification | Experience: $experience";
+        $res = saveEnquiryLead($name, $email, $phone, "Career: $position ($dept)", $customMsg, "Career Portal Application");
+        if ($res['success']) {
+            $applySuccess = true;
+            $applyMsg = "Application submitted successfully! Our HR & Recruitment Cell will review your profile and contact shortlisted candidates.";
+        } else {
+            $applyErr = $res['error'];
+        }
     }
 }
 
@@ -124,6 +129,7 @@ $careerOpenings = !empty($careerOpeningsJson) ? (json_decode($careerOpeningsJson
                                 <input type="text" name="experience" class="form-control form-control-sm" placeholder="e.g. 5 Years">
                             </div>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_career" class="btn btn-srku w-100 py-2 justify-content-center">
                             <i class="fas fa-paper-plane me-1"></i> Submit Job Application
                         </button>

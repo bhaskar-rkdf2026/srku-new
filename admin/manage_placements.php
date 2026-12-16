@@ -47,7 +47,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_placemen
         if (in_array($ext, $allowed)) {
             $uploadDir = __DIR__ . '/../assets/uploads/placements/';
             if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+                mkdir($uploadDir, 0755, true);
             }
             $cleanName = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($_FILES['logo_file']['name'], PATHINFO_FILENAME));
             $fn = $cleanName . '_' . time() . '.' . $ext;

@@ -6,7 +6,7 @@ checkAdminLogin();
 $pdo = getDBConnection();
 $uploadDir = dirname(__DIR__) . '/assets/uploads/gallery/webp/';
 if (!is_dir($uploadDir)) {
-    @mkdir($uploadDir, 0777, true);
+    @mkdir($uploadDir, 0755, true);
 }
 
 // Ensure gallery table and is_featured column exist in database
@@ -141,7 +141,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $tmp = $_FILES['gallery_file']['tmp_name'];
                 $origName = basename($_FILES['gallery_file']['name']);
                 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-                $baseClean = 'gallery_' . time() . '_' . rand(100, 999);
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                    $baseClean = 'gallery_' . time() . '_' . rand(100, 999);
 
                 $destWebpName = $baseClean . '.webp';
                 $destPath = $uploadDir . $destWebpName;
@@ -185,6 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (move_uploaded_file($tmp, $destDirect)) {
                         $imageUrl = 'assets/uploads/gallery/webp/' . $destWebpName;
                     }
+                }
                 }
             }
 

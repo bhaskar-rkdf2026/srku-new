@@ -21,19 +21,24 @@ $enquiryErr = '';
 $enquiryMsg = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['submit_course_enquiry'])) {
     requireCsrfToken();
-    $res = saveEnquiryLead(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        $course['course_name'],
-        $_POST['message'] ?? '',
-        'Course Detail Page - ' . $course['course_name']
-    );
-    if ($res['success']) {
-        $enquirySuccess = true;
-        $enquiryMsg = $res['message'];
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $enquiryErr = $rcCheck['error'];
     } else {
-        $enquiryErr = $res['error'];
+        $res = saveEnquiryLead(
+            $_POST['name'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            $course['course_name'],
+            $_POST['message'] ?? '',
+            'Course Detail Page - ' . $course['course_name']
+        );
+        if ($res['success']) {
+            $enquirySuccess = true;
+            $enquiryMsg = $res['message'];
+        } else {
+            $enquiryErr = $res['error'];
+        }
     }
 }
 
@@ -459,6 +464,7 @@ $deptInfo = getDepartmentBySlug($course['dept_slug'] ?: $course['department']);
                             <label class="form-label text-white small fw-semibold">Your Message / Percentage</label>
                             <textarea name="message" class="form-control form-control-sm" rows="2" placeholder="Mention 10+2 / Graduation % or queries"><?php echo $enquirySuccess ? '' : sanitize($_POST['message'] ?? ''); ?></textarea>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_course_enquiry" class="btn btn-warning w-100 fw-bold text-dark btn-sm py-2 shadow-sm">
                             <i class="fas fa-check-circle me-1"></i> Apply for <?php echo sanitize(explode('(', $course['course_name'])[0]); ?>
                         </button>

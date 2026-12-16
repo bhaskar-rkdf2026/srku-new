@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_blog'])) {
     $author = sanitize($_POST['author'] ?? 'SRKU Editorial Board');
     $category = sanitize($_POST['category'] ?? 'Campus Life');
     $short_description = trim($_POST['short_description'] ?? '');
-    $content = $_POST['content'] ?? '';
+    $content = sanitizeRichHtml($_POST['content'] ?? '');
     $image_url = sanitize($_POST['image_url'] ?? '');
     $publish_date = $_POST['publish_date'] ?? date('Y-m-d');
     $status = sanitize($_POST['status'] ?? 'published');
@@ -294,15 +294,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Initialize CKEditor 5
-    if (document.querySelector('#editor')) {
-        ClassicEditor
-            .create(document.querySelector('#editor'), {
-                toolbar: ['heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'blockQuote', '|', 'undo', 'redo']
-            })
-            .catch(error => {
-                console.error(error);
-            });
+    // Initialize Secure Quill Editor
+    const blogEditor = document.querySelector('#editor');
+    if (blogEditor && typeof window.initSecureQuillEditor === 'function') {
+        window.initSecureQuillEditor(blogEditor);
     }
 });
 </script>

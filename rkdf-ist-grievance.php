@@ -10,32 +10,37 @@ $msg = '';
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_grievance'])) {
     requireCsrfToken();
-    $name = trim($_POST['name'] ?? '');
-    $regNo = trim($_POST['reg_no'] ?? '');
-    $phone = trim($_POST['phone'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $category = trim($_POST['category'] ?? 'General');
-    $role = trim($_POST['role'] ?? 'Student');
-    $description = trim($_POST['description'] ?? '');
-
-    $res = saveComplaint(
-        $name,
-        '',
-        $regNo,
-        $email,
-        $phone,
-        'RKDF Institute of Science & Technology',
-        $role,
-        '',
-        $category,
-        $description
-    );
-
-    if ($res['success']) {
-        $submitted = true;
-        $msg = "Your grievance has been submitted securely to the Grievance Redressal Committee. Reference ID: GRV-" . rand(10000, 99999) . ". You will be contacted within 48 hours.";
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $err = $rcCheck['error'];
     } else {
-        $err = $res['error'] ?? 'An error occurred while submitting your grievance. Please try again.';
+        $name = trim($_POST['name'] ?? '');
+        $regNo = trim($_POST['reg_no'] ?? '');
+        $phone = trim($_POST['phone'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $category = trim($_POST['category'] ?? 'General');
+        $role = trim($_POST['role'] ?? 'Student');
+        $description = trim($_POST['description'] ?? '');
+
+        $res = saveComplaint(
+            $name,
+            '',
+            $regNo,
+            $email,
+            $phone,
+            'RKDF Institute of Science & Technology',
+            $role,
+            '',
+            $category,
+            $description
+        );
+
+        if ($res['success']) {
+            $submitted = true;
+            $msg = "Your grievance has been submitted securely to the Grievance Redressal Committee. Reference ID: GRV-" . rand(10000, 99999) . ". You will be contacted within 48 hours.";
+        } else {
+            $err = $res['error'] ?? 'An error occurred while submitting your grievance. Please try again.';
+        }
     }
 }
 
@@ -127,6 +132,8 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="p-3 bg-light rounded-3 mb-4 small text-muted border">
                             <i class="fas fa-lock text-success me-1"></i> Your personal details will remain confidential and accessible only to the designated statutory grievance committee members.
                         </div>
+
+                        <?php echo recaptchaField('mb-3'); ?>
 
                         <div class="text-end">
                             <button type="submit" name="submit_grievance" class="btn btn-danger btn-lg px-5">

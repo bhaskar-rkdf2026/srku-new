@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_page_content']))
     // Handle File Uploads (Images and PDFs)
     $uploadDirImg = __DIR__ . '/../assets/uploads/2026/08/';
     $uploadDirPdf = __DIR__ . '/../assets/uploads/pdf/';
-    if (!is_dir($uploadDirImg)) @mkdir($uploadDirImg, 0777, true);
-    if (!is_dir($uploadDirPdf)) @mkdir($uploadDirPdf, 0777, true);
+    if (!is_dir($uploadDirImg)) @mkdir($uploadDirImg, 0755, true);
+    if (!is_dir($uploadDirPdf)) @mkdir($uploadDirPdf, 0755, true);
 
     // Process all POST fields (except save buttons/tokens)
     foreach ($_POST as $k => $v) {

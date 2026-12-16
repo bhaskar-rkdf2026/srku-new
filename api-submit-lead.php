@@ -13,6 +13,12 @@ if (!verifyCsrfToken()) {
     exit;
 }
 
+$rcCheck = verifyRecaptcha();
+if (!$rcCheck['success']) {
+    echo json_encode(['success' => false, 'error' => $rcCheck['error']]);
+    exit;
+}
+
 $action = sanitize($_POST['action'] ?? '');
 
 if ($action === 'submit_admission') {

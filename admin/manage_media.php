@@ -8,7 +8,7 @@ $targetSubdir = "assets/uploads/{$currentYear}/{$currentMonth}/";
 $targetFullDir = __DIR__ . '/../' . $targetSubdir;
 
 if (!is_dir($targetFullDir)) {
-    mkdir($targetFullDir, 0777, true);
+    mkdir($targetFullDir, 0755, true);
 }
 
 // Handle File Upload

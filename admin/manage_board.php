@@ -51,7 +51,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_board_me
         if (in_array($ext, $allowed)) {
             $uploadDir = __DIR__ . '/../assets/uploads/2026/08/';
             if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
+                mkdir($uploadDir, 0755, true);
             }
             $fn = 'board_' . time() . '_' . rand(100, 999) . '.' . $ext;
             if (move_uploaded_file($_FILES['photo_file']['tmp_name'], $uploadDir . $fn)) {

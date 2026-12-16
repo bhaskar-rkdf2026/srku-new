@@ -284,10 +284,12 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
                         </div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label fw-bold text-dark small mb-1">Any Query / Note (Optional)</label>
                         <textarea name="message" class="form-control py-2" rows="2" placeholder="Ask about fees, hostel, scholarships, or counseling..."></textarea>
                     </div>
+
+                    <?php echo recaptchaField('mb-3'); ?>
 
                     <button type="submit" id="btnSubmitAdmission" class="btn btn-srku w-100 py-3 fw-bold text-white shadow d-flex align-items-center justify-content-center gap-2" style="font-size:1rem;">
                         <i class="fas fa-paper-plane"></i> <span>Submit Admission Enquiry</span>
@@ -383,10 +385,12 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
                         </div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label fw-bold text-dark small mb-1">Detailed Description of Grievance *</label>
                         <textarea name="complaint_details" class="form-control py-2" rows="4" placeholder="Please describe the issue with relevant context..." minlength="10" required></textarea>
                     </div>
+
+                    <?php echo recaptchaField('mb-3'); ?>
 
                     <button type="submit" id="btnSubmitGrievance" class="btn btn-dark w-100 py-3 fw-bold text-white shadow d-flex align-items-center justify-content-center gap-2" style="background:#0f172a; border-color:#0f172a; font-size:1rem;">
                         <i class="fas fa-shield-alt"></i> <span>Submit Grievance Securely</span>
@@ -412,6 +416,26 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
 <!-- AJAX Form Handlers for Instant Sticky Popups -->
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    function checkFormRecaptcha(form, alertBox) {
+        const rc = form.querySelector('.g-recaptcha');
+        if (rc && typeof grecaptcha !== 'undefined' && rc.dataset.recaptchaWidgetId !== undefined) {
+            if (!grecaptcha.getResponse(rc.dataset.recaptchaWidgetId)) {
+                alertBox.style.display = 'block';
+                alertBox.className = 'alert alert-danger d-flex align-items-center gap-2 mb-3';
+                alertBox.innerHTML = '<i class="fas fa-exclamation-circle fa-lg"></i> <div>Please complete the "I\'m not a robot" reCAPTCHA verification.</div>';
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function resetFormRecaptcha(form) {
+        const rc = form.querySelector('.g-recaptcha');
+        if (rc && typeof grecaptcha !== 'undefined' && rc.dataset.recaptchaWidgetId !== undefined) {
+            grecaptcha.reset(rc.dataset.recaptchaWidgetId);
+        }
+    }
+
     // 1. Admission Form AJAX
     const admForm = document.getElementById('quickAdmissionForm');
     if (admForm) {
@@ -419,6 +443,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const btn = document.getElementById('btnSubmitAdmission');
             const alertBox = document.getElementById('admissionAlertBox');
+            if (!checkFormRecaptcha(admForm, alertBox)) return;
             const origHtml = btn.innerHTML;
             
             btn.disabled = true;
@@ -435,6 +460,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
                 alertBox.style.display = 'block';
+                resetFormRecaptcha(admForm);
                 if (data.success) {
                     alertBox.className = 'alert alert-success d-flex align-items-center gap-2 mb-3';
                     alertBox.innerHTML = '<i class="fas fa-check-circle fa-lg"></i> <div>' + data.message + '</div>';
@@ -452,6 +478,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .catch(err => {
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
+                resetFormRecaptcha(admForm);
                 alertBox.style.display = 'block';
                 alertBox.className = 'alert alert-danger mb-3';
                 alertBox.innerText = 'Network error. Please try again or call our admission desk.';
@@ -466,6 +493,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const btn = document.getElementById('btnSubmitGrievance');
             const alertBox = document.getElementById('grievanceAlertBox');
+            if (!checkFormRecaptcha(grvForm, alertBox)) return;
             const origHtml = btn.innerHTML;
 
             btn.disabled = true;
@@ -482,6 +510,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
                 alertBox.style.display = 'block';
+                resetFormRecaptcha(grvForm);
                 if (data.success) {
                     alertBox.className = 'alert alert-success d-flex align-items-center gap-2 mb-3';
                     alertBox.innerHTML = '<i class="fas fa-check-circle fa-lg"></i> <div>' + data.message + '</div>';
@@ -499,6 +528,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .catch(err => {
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
+                resetFormRecaptcha(grvForm);
                 alertBox.style.display = 'block';
                 alertBox.className = 'alert alert-danger mb-3';
                 alertBox.innerText = 'Network error. Please try again or contact university office.';

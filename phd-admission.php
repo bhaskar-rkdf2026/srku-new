@@ -13,22 +13,27 @@ $enquiryErr = '';
 $enquiryMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_phd_lead'])) {
     requireCsrfToken();
-    $res = saveEnquiryLead(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        'Ph.D. in ' . ($_POST['discipline'] ?? 'Doctoral Research'),
-        $_POST['message'] ?? '',
-        'Ph.D. Admission Portal',
-        $_POST['father_name'] ?? '',
-        $_POST['city'] ?? '',
-        $_POST['state'] ?? ''
-    );
-    if ($res['success']) {
-        $enquirySuccess = true;
-        $enquiryMsg = $res['message'];
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $enquiryErr = $rcCheck['error'];
     } else {
-        $enquiryErr = $res['error'];
+        $res = saveEnquiryLead(
+            $_POST['name'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            'Ph.D. in ' . ($_POST['discipline'] ?? 'Doctoral Research'),
+            $_POST['message'] ?? '',
+            'Ph.D. Admission Portal',
+            $_POST['father_name'] ?? '',
+            $_POST['city'] ?? '',
+            $_POST['state'] ?? ''
+        );
+        if ($res['success']) {
+            $enquirySuccess = true;
+            $enquiryMsg = $res['message'];
+        } else {
+            $enquiryErr = $res['error'];
+        }
     }
 }
 ?>
@@ -357,6 +362,7 @@ $phdFormsBoxDesc = getSetting('phd_forms_box_desc', 'Candidates seeking admissio
                             <label class="form-label fw-bold text-dark small mb-1">Proposed Research Topic / Area</label>
                             <textarea name="message" class="form-control py-2" rows="3" placeholder="Brief outline of your research interest, NET/GATE status..."></textarea>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_phd_lead" class="btn btn-srku w-100 py-3 fw-bold shadow">
                             <i class="fas fa-paper-plane me-1"></i> Submit Ph.D. Enquiry
                         </button>

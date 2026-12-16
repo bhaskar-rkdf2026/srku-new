@@ -116,22 +116,56 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // CKEditor Initializer
-    const richEditors = document.querySelectorAll('textarea.rich-editor, textarea.ckeditor-classic, textarea.ckeditor');
-    richEditors.forEach(el => {
-        if (typeof ClassicEditor !== 'undefined') {
-            ClassicEditor.create(el, {
+    // Secure Quill + DOMPurify Rich Text Editor Initializer
+    window.initSecureQuillEditor = function(el) {
+        if (!el || el.dataset.quillInitialized || typeof Quill === 'undefined') return;
+        el.dataset.quillInitialized = '1';
+
+        const container = document.createElement('div');
+        container.className = 'quill-editor-box mb-2';
+        el.parentNode.insertBefore(container, el);
+        el.style.display = 'none';
+
+        const quill = new Quill(container, {
+            theme: 'snow',
+            modules: {
                 toolbar: [
-                    'heading', '|',
-                    'bold', 'italic', 'underline', 'link', '|',
-                    'bulletedList', 'numberedList', 'blockQuote', '|',
-                    'insertTable', 'undo', 'redo'
+                    [{ header: [2, 3, 4, false] }],
+                    ['bold', 'italic', 'underline', 'blockquote'],
+                    [{ list: 'ordered' }, { list: 'bullet' }],
+                    ['link'],
+                    ['clean']
                 ]
-            }).catch(error => {
-                console.error('CKEditor initialization error:', error);
-            });
+            }
+        });
+
+        const cleanHtml = (html) => {
+            if (typeof DOMPurify !== 'undefined') {
+                return DOMPurify.sanitize(html, {
+                    ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'blockquote', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'span', 'pre', 'code'],
+                    ALLOWED_ATTR: ['href', 'title', 'target', 'rel']
+                });
+            }
+            return html;
+        };
+
+        if (el.value && el.value.trim() !== '') {
+            quill.clipboard.dangerouslyPasteHTML(cleanHtml(el.value));
         }
-    });
+
+        const syncToTextarea = () => {
+            const raw = quill.root.innerHTML;
+            el.value = (raw === '<p><br></p>') ? '' : cleanHtml(raw);
+        };
+
+        quill.on('text-change', syncToTextarea);
+        if (el.form) {
+            el.form.addEventListener('submit', syncToTextarea);
+        }
+    };
+
+    const richEditors = document.querySelectorAll('textarea.rich-editor, textarea.ckeditor-classic, textarea.ckeditor');
+    richEditors.forEach(el => window.initSecureQuillEditor(el));
 });
 </script>
 

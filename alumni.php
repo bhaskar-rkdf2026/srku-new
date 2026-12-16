@@ -9,20 +9,25 @@ $regSuccess = false;
 $regErr = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_alumni'])) {
     requireCsrfToken();
-    $name = $_POST['name'] ?? '';
-    $email = $_POST['email'] ?? '';
-    $phone = $_POST['phone'] ?? '';
-    $passYear = sanitize($_POST['pass_year'] ?? '');
-    $dept = sanitize($_POST['department'] ?? '');
-    $company = sanitize($_POST['company'] ?? '');
-    $designation = sanitize($_POST['designation'] ?? '');
-    
-    $msg = "Alumni Registration: Pass Year: $passYear, Dept: $dept, Company: $company, Designation: $designation";
-    $res = saveEnquiryLead($name, $email, $phone, 'Alumni Network', $msg, 'Alumni Network Portal');
-    if ($res['success']) {
-        $regSuccess = true;
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $regErr = $rcCheck['error'];
     } else {
-        $regErr = $res['error'];
+        $name = $_POST['name'] ?? '';
+        $email = $_POST['email'] ?? '';
+        $phone = $_POST['phone'] ?? '';
+        $passYear = sanitize($_POST['pass_year'] ?? '');
+        $dept = sanitize($_POST['department'] ?? '');
+        $company = sanitize($_POST['company'] ?? '');
+        $designation = sanitize($_POST['designation'] ?? '');
+        
+        $msg = "Alumni Registration: Pass Year: $passYear, Dept: $dept, Company: $company, Designation: $designation";
+        $res = saveEnquiryLead($name, $email, $phone, 'Alumni Network', $msg, 'Alumni Network Portal');
+        if ($res['success']) {
+            $regSuccess = true;
+        } else {
+            $regErr = $res['error'];
+        }
     }
 }
 
@@ -115,6 +120,7 @@ $alumniBenefits = array_values(array_filter(array_map('trim', explode("\n", str_
                                 <input type="text" name="designation" class="form-control py-2" placeholder="e.g. Senior Software Engineer">
                             </div>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_alumni" class="btn btn-srku w-100 py-2 justify-content-center">
                             <i class="fas fa-user-plus me-1"></i> Register as Alumni
                         </button>

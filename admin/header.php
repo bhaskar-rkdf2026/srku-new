@@ -22,8 +22,14 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Custom Stylesheet -->
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css">
-    <!-- CKEditor 5 Classic CDN -->
-    <script src="https://cdn.ckeditor.com/ckeditor5/40.0.0/classic/ckeditor.js"></script>
+    <!-- Quill 2 Rich Text Editor & DOMPurify (XSS-Hardened) -->
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+    <style>
+        .ql-container.ql-snow { min-height: 200px; background: #fff; font-family: inherit; font-size: 0.95rem; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+        .ql-toolbar.ql-snow { background: #f8fafc; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+    </style>
     <script>
         window.BASE_URL = "<?php echo BASE_URL; ?>";
         window.CSRF_TOKEN = "<?php echo htmlspecialchars(generateCsrfToken(), ENT_QUOTES, 'UTF-8'); ?>";

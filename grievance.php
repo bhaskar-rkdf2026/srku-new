@@ -9,22 +9,27 @@ $complaintSuccess = false;
 $complaintErr = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_complaint'])) {
     requireCsrfToken();
-    $res = saveComplaint(
-        $_POST['name'] ?? '',
-        $_POST['father_name'] ?? '',
-        $_POST['enrollment_number'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        $_POST['institute_name'] ?? '',
-        $_POST['course_name'] ?? '',
-        $_POST['year_semester'] ?? '',
-        $_POST['complaint_type'] ?? '',
-        $_POST['complaint_details'] ?? ''
-    );
-    if ($res['success']) {
-        $complaintSuccess = true;
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $complaintErr = $rcCheck['error'];
     } else {
-        $complaintErr = $res['error'];
+        $res = saveComplaint(
+            $_POST['name'] ?? '',
+            $_POST['father_name'] ?? '',
+            $_POST['enrollment_number'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            $_POST['institute_name'] ?? '',
+            $_POST['course_name'] ?? '',
+            $_POST['year_semester'] ?? '',
+            $_POST['complaint_type'] ?? '',
+            $_POST['complaint_details'] ?? ''
+        );
+        if ($res['success']) {
+            $complaintSuccess = true;
+        } else {
+            $complaintErr = $res['error'];
+        }
     }
 }
 ?>
@@ -107,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_complaint'])) 
                             <label class="form-label fw-bold text-dark small mb-1">About Your Complaint *</label>
                             <textarea name="complaint_details" class="form-control py-2" rows="5" placeholder="Describe your complaint in detail" minlength="10" required></textarea>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_complaint" class="btn btn-srku px-5 py-2">
                             <i class="fas fa-paper-plane me-1"></i> Register Complaint
                         </button>

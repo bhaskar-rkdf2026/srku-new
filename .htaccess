@@ -3,8 +3,15 @@
 
 Options -Indexes -MultiViews -ExecCGI
 
+# Only index.php may serve a folder. A planted index.html / default.php cannot hijack the homepage
+# (classic SEO-spam cloaking trick used to show gambling pages to Googlebot).
+DirectoryIndex index.php
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Allow cPanel AutoSSL / Let's Encrypt domain validation (must stay ABOVE the dotfile block)
+    RewriteRule ^\.well-known/(acme-challenge|pki-validation)/ - [L]
 
     # -------------------------------------------------------------
     # FORCE HTTPS IN PRODUCTION
@@ -15,20 +22,39 @@ Options -Indexes -MultiViews -ExecCGI
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$ [NC]
     RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+    # -------------------------------------------------------------
+    # PHP EXECUTION WHITELIST (ANTI-WEBSHELL / ANTI-SEO-SPAM)
+    # Only the site's own PHP entry points may run. Any other .php file
+    # anywhere (alfa.php, wp-xyz.php, sulebet.php, random shells dropped
+    # by bots) returns 403 even if an attacker manages to upload it.
+    # >>> When you ADD a new public PHP page, add its name to the list below. <<<
+    # -------------------------------------------------------------
+    RewriteRule ^(?!(?:about|academic-calendar|accreditation|admission-enquiry|admissions|allied-course-options|alumni|api-submit-lead|blog-detail|blogs|board-members|board-of-management|career|chancellor-message|clean-malware|common-courses|constituent-unit|contact|course-detail|courses|department-detail|departments|document-viewer|exam-rules|exam-time-table|facilities|faculties|founder-message|founder-story|gallery|grievance|hostel|incubation-center|index|news-detail|news|page|phd-admission|phd-application-form|phd-entrance-form|placement-record-srk-university-2024|placements|research-innovation|rkdf-ist-grievance|rkdf-ist-parent-feedback|rkdf-ist-student-feedback|rkdf-ist-teacher-feedback|sitemap|student-life|syllabus|tpo-director-message|vice-chancellor-message|vision-mission|why-srk)\.php(?:/|$)|admin/(?:header_settings|index|login|logout|manage_accreditations|manage_banners|manage_blogs|manage_board|manage_courses|manage_dbsync|manage_departments|manage_documents|manage_enquiries|manage_facilities|manage_faculty|manage_gallery|manage_header_footer|manage_homepage|manage_incubation|manage_media|manage_news|manage_page_contents|manage_pages|manage_placements|manage_seo|manage_settings|manage_syllabus|manage_timetables|media_api|media_modal|seo|srku-portal-auth)\.php(?:/|$)|(?:agriculture|rkdf-ist)/index\.php(?:/|$)).*\.(?:php[0-9]?|pht|phtml|phar|phps)(?:/|$) - [F,L,NC]
+
+    # This site has no static .html pages: block them all so dropped spam/doorway pages
+    # (slot-gacor.html, index.html, google-verification spoofing) can never be served.
+    RewriteRule \.s?html?$ - [F,L,NC]
+
     # BLOCK ALL DIRECT SCRIPT & SHELL EXECUTION IN STATIC ASSET & UPLOAD DIRECTORIES
     RewriteRule ^(assets|uploads|scratch)/.*(\.php|\.phtml|\.php[0-9]|\.cgi|\.pl|\.py|\.sh|\.bash|\.rimuru|\.phar|\.inc|\.asp|\.aspx|\.jsp|\.exe|\.bat|\.dat)$ - [F,L,NC]
-    # Security: Block access to internal files and sensitive extensions
+    # Security: Block access to internal directories, config/includes, dotfiles, and sensitive extensions
     RewriteRule "(^|/)\." - [F]
-    RewriteRule \.(sql|sqlite|db|log|md|json|env|bak|backup|yml|yaml|ini|conf|map|sh|bash|bat|py|pl|cgi|ps1|rimuru|dat|phar|phtml)$ - [F,NC]
+    RewriteRule ^(config|includes|scratch)(/|$) - [F,L,NC]
+    RewriteRule \.(sql|sqlite|db|log|md|json|env|bak|backup|yml|yaml|ini|conf|map|sh|bash|bat|py|pl|cgi|ps1|rimuru|dat|phar|phtml|example)$ - [F,NC]
     RewriteRule ^.*jquery\.min\.map$ - [F,NC]
-    RewriteRule ^scratch(/|$) - [F,NC]
     RewriteRule ^fix_permissions\.(sh|ps1)$ - [F,NC]
+
+    # Block TRACE / TRACK methods & automated bot/scanner exploit probes
+    RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK) [NC]
+    RewriteRule .* - [F,L]
+    RewriteRule ^(wp-login\.php|wp-admin|xmlrpc\.php|eval-stdin\.php|vendor/phpunit) - [F,L,NC]
+    RewriteCond %{HTTP_USER_AGENT} (sqlmap|nikto|acunetix|wpscan|nuclei|masscan|zgrab|dirbuster|gobuster|havij) [NC]
+    RewriteRule .* - [F,L]
 
     # Block unauthorized Google Search Console / verification probes
     RewriteRule ^google[a-zA-Z0-9_-]+\.html$ - [F,NC]
 
-    # Legacy wp-content and uploads mapping to assets/uploads
-    RewriteRule ^wp-content/uploads/(.*)$ assets/uploads/$1 [L,NC]
+    # Legacy uploads mapping to assets/uploads
     RewriteRule ^uploads/constituent-units?/(.*)$ assets/uploads/constituent-units/$1 [L,NC]
     RewriteRule ^assets/uploads/constituent-unit/(.*)$ assets/uploads/constituent-units/$1 [L,NC]
     RewriteRule ^uploads/(.*)$ assets/uploads/$1 [L,NC]
@@ -201,6 +227,14 @@ AddType application/xml .xsl .xml
     Header set X-XSS-Protection "1; mode=block"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
     Header set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+    # Don't advertise PHP/server versions to vulnerability scanners
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+    # Uploaded SVGs can never run JavaScript, even if opened directly
+    <FilesMatch "\.svg$">
+        Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+    </FilesMatch>
 </IfModule>
 
 # Browser Caching for Maximum Performance & Instant Speed

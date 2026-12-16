@@ -106,6 +106,20 @@ $customSchemaJson = $seoResolved['schema_json'] ?? '';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600;1,700&family=Roboto+Slab:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- Custom SRKU Styles -->
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/style.css') ?: time(); ?>">
+    <?php if (function_exists('isRecaptchaEnabled') && isRecaptchaEnabled()): ?>
+    <script>
+        window.srkuInitRecaptcha = function () {
+            if (typeof grecaptcha === 'undefined') return;
+            document.querySelectorAll('.g-recaptcha').forEach(function (el) {
+                if (el.dataset.recaptchaWidgetId !== undefined) return;
+                var siteKey = el.getAttribute('data-sitekey');
+                if (!siteKey) return;
+                el.dataset.recaptchaWidgetId = grecaptcha.render(el, { sitekey: siteKey });
+            });
+        };
+    </script>
+    <script src="https://www.google.com/recaptcha/api.js?onload=srkuInitRecaptcha&render=explicit" async defer></script>
+    <?php endif; ?>
     <?php if ($customHeadCode): echo $customHeadCode; endif; ?>
 </head>
 <body>

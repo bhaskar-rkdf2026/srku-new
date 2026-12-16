@@ -245,6 +245,29 @@ require_once __DIR__ . '/includes/header.php';
                             if (preg_match('/\b((?:19|20)\d{2}\s*[-–]\s*(?:(?:19|20)?\d{2})|Batch\s*\(?\s*(?:19|20)\d{2}(?:-\d{2})?\s*\)?|(?:19|20)\d{2}\s+Onwards|(?:19|20)\d{2})\b/i', $item['title'], $ym)) {
                                 $yearLabel = trim(preg_replace('/\s+/', ' ', str_replace(['(', ')'], '', $ym[1])));
                             }
+
+                            // For Allied Courses: hide the 4 standalone Common Course PDFs from direct listing
+                            // (they are shown inside Common Courses for NEP 2020 courses)
+                            $isAlliedNepCourse = false;
+                            if ($slug === 'allied-courses') {
+                                $tLow = strtolower($item['title']);
+                                $isCommonDoc = (
+                                    strpos($tLow, 'md-1') !== false ||
+                                    strpos($tLow, 'multi/inter-disciplinary') !== false ||
+                                    strpos($tLow, 'value added') !== false ||
+                                    strpos($tLow, 'ability enhancement') !== false ||
+                                    strpos($tLow, 'skill enhancement') !== false
+                                );
+                                if ($isCommonDoc) {
+                                    continue;
+                                }
+                                if (strpos($tLow, 'nep') !== false || strpos($tLow, '2025') !== false || strpos($tLow, 'major & minor') !== false) {
+                                    $isAlliedNepCourse = true;
+                                }
+                            }
+                            $nepOptionsUrl = $isAlliedNepCourse
+                                ? (BASE_URL . 'allied-course-options.php?pdf=' . urlencode($item['local_url']) . '&title=' . urlencode($item['title']) . '&back=syllabus')
+                                : '';
                         ?>
                             <div class="col-12 col-md-6 col-lg-4 syllabus-item-col" 
                                  data-category="<?php echo $slug; ?>"
@@ -295,14 +318,20 @@ require_once __DIR__ . '/includes/header.php';
                                             <?php endif; ?>
                                         </div>
 
-                                        <!-- Action Buttons: View PDF & Download -->
+                                        <!-- Action Buttons: NEP Options OR View PDF & Download -->
                                         <div class="card-actions-wrapper pt-3 border-top d-flex gap-2">
-                                            <a href="<?php echo $localHref; ?>" target="_blank" rel="noopener noreferrer" class="btn btn-view-pdf flex-grow-1">
-                                                <i class="fas fa-eye me-1"></i> View PDF
-                                            </a>
-                                            <a href="<?php echo $localHref; ?>" download="<?php echo htmlspecialchars($item['filename']); ?>" class="btn btn-download-pdf" title="Download to Device">
-                                                <i class="fas fa-download me-1"></i> <span class="d-none d-sm-inline">Download</span>
-                                            </a>
+                                            <?php if ($isAlliedNepCourse): ?>
+                                                <a href="<?php echo $nepOptionsUrl; ?>" class="btn btn-view-pdf flex-grow-1">
+                                                    <i class="fas fa-folder-open me-1"></i> View Syllabus &amp; Courses
+                                                </a>
+                                            <?php else: ?>
+                                                <a href="<?php echo $localHref; ?>" target="_blank" rel="noopener noreferrer" class="btn btn-view-pdf flex-grow-1">
+                                                    <i class="fas fa-eye me-1"></i> View PDF
+                                                </a>
+                                                <a href="<?php echo $localHref; ?>" download="<?php echo htmlspecialchars($item['filename']); ?>" class="btn btn-download-pdf" title="Download to Device">
+                                                    <i class="fas fa-download me-1"></i> <span class="d-none d-sm-inline">Download</span>
+                                                </a>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </div>

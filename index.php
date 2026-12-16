@@ -53,24 +53,29 @@ $enquiryErr = '';
 $enquiryMsg = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['submit_enquiry'])) {
     requireCsrfToken();
-    $res = saveEnquiryLead(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        $_POST['course'] ?? '',
-        $_POST['message'] ?? '',
-        'Homepage Admission Section',
-        $_POST['father_name'] ?? '',
-        $_POST['city'] ?? '',
-        $_POST['state'] ?? '',
-        $_POST['college'] ?? '',
-        $_POST['branch'] ?? ''
-    );
-    if ($res['success']) {
-        $enquirySuccess = true;
-        $enquiryMsg = $res['message'];
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $enquiryErr = $rcCheck['error'];
     } else {
-        $enquiryErr = $res['error'];
+        $res = saveEnquiryLead(
+            $_POST['name'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            $_POST['course'] ?? '',
+            $_POST['message'] ?? '',
+            'Homepage Admission Section',
+            $_POST['father_name'] ?? '',
+            $_POST['city'] ?? '',
+            $_POST['state'] ?? '',
+            $_POST['college'] ?? '',
+            $_POST['branch'] ?? ''
+        );
+        if ($res['success']) {
+            $enquirySuccess = true;
+            $enquiryMsg = $res['message'];
+        } else {
+            $enquiryErr = $res['error'];
+        }
     }
 }
 ?>
@@ -1372,6 +1377,8 @@ $postedBranch = sanitize($_POST['branch'] ?? ($_GET['branch'] ?? ''));
                                 </div>
                             </div>
                         </div>
+
+                        <?php echo recaptchaField('mb-3'); ?>
 
                         <!-- Submit Button -->
                         <button type="submit" name="submit_enquiry" id="homeEnquirySubmitBtn" class="btn-srku-submit-v2">

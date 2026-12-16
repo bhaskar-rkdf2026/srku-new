@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_news'])) {
         $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $title)));
     }
     $category = sanitize($_POST['category'] ?? 'Announcement');
-    $content = $_POST['content'] ?? '';
+    $content = sanitizeRichHtml($_POST['content'] ?? '');
     $publish_date = $_POST['publish_date'] ?? date('Y-m-d');
     $image_url = sanitize($_POST['image_url'] ?? '');
     $is_ticker = isset($_POST['is_ticker']) ? 1 : 0;

@@ -39,6 +39,87 @@ function verifyCsrfToken($token = null) {
     return hash_equals($_SESSION['csrf_token'], $token);
 }
 
+// ============================================================================
+// IP-BASED RATE LIMITING (anti-bot)
+// Session counters are useless against bots: they simply drop the cookie and
+// get a fresh session. These limits are keyed by client IP and stored in MySQL.
+// ============================================================================
+function getClientIpAddress() {
+    return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 64);
+}
+
+function rateLimitPdo() {
+    static $ready = false;
+    $pdo = getDBConnection();
+    if (!$ready) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `security_rate_limits` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `bucket` VARCHAR(40) NOT NULL,
+            `ip` VARCHAR(64) NOT NULL,
+            `hit_at` INT UNSIGNED NOT NULL,
+            INDEX `idx_bucket_ip_time` (`bucket`, `ip`, `hit_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $ready = true;
+        if (mt_rand(1, 50) === 1) {
+            $pdo->prepare("DELETE FROM `security_rate_limits` WHERE `hit_at` < ?")->execute([time() - 86400]);
+        }
+    }
+    return $pdo;
+}
+
+/** True if this IP made fewer than $maxHits hits on $bucket in the last $windowSeconds. */
+function rateLimitCheck($bucket, $maxHits, $windowSeconds) {
+    try {
+        $stmt = rateLimitPdo()->prepare("SELECT COUNT(*) FROM `security_rate_limits` WHERE `bucket` = ? AND `ip` = ? AND `hit_at` > ?");
+        $stmt->execute([$bucket, getClientIpAddress(), time() - (int)$windowSeconds]);
+        return (int)$stmt->fetchColumn() < (int)$maxHits;
+    } catch (Throwable $e) {
+        @error_log('[SRKU RATE LIMIT] ' . $e->getMessage());
+        return true; // fail open: a DB hiccup must not lock everyone out
+    }
+}
+
+function rateLimitRecord($bucket) {
+    try {
+        rateLimitPdo()->prepare("INSERT INTO `security_rate_limits` (`bucket`, `ip`, `hit_at`) VALUES (?, ?, ?)")
+            ->execute([$bucket, getClientIpAddress(), time()]);
+    } catch (Throwable $e) {
+        @error_log('[SRKU RATE LIMIT] ' . $e->getMessage());
+    }
+}
+
+function rateLimitClear($bucket) {
+    try {
+        rateLimitPdo()->prepare("DELETE FROM `security_rate_limits` WHERE `bucket` = ? AND `ip` = ?")
+            ->execute([$bucket, getClientIpAddress()]);
+    } catch (Throwable $e) {
+        @error_log('[SRKU RATE LIMIT] ' . $e->getMessage());
+    }
+}
+
+/** Check + record in one step (for public form submissions). */
+function rateLimitAllow($bucket, $maxHits, $windowSeconds) {
+    if (!rateLimitCheck($bucket, $maxHits, $windowSeconds)) {
+        securityLog('RATE_LIMITED', "bucket={$bucket}");
+        return false;
+    }
+    rateLimitRecord($bucket);
+    return true;
+}
+
+function securityLog($type, $detail = '') {
+    $logDir = dirname(__DIR__) . '/admin/logs';
+    if (!is_dir($logDir)) {
+        @mkdir($logDir, 0755, true);
+    }
+    @file_put_contents(
+        $logDir . '/security.log',
+        sprintf("[%s] %s | IP=%s | URI=%s | %s\n", date('Y-m-d H:i:s'), $type, getClientIpAddress(),
+            substr($_SERVER['REQUEST_URI'] ?? '', 0, 150), substr(str_replace(["\r", "\n"], ' ', (string)$detail), 0, 200)),
+        FILE_APPEND | LOCK_EX
+    );
+}
+
 function requireCsrfToken($redirectUrl = '') {
     if (!verifyCsrfToken()) {
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
@@ -57,6 +138,118 @@ function requireCsrfToken($redirectUrl = '') {
         http_response_code(403);
         exit('403 Forbidden: Invalid or expired CSRF security token. Please go back, refresh the page, and try again.');
     }
+}
+
+// ============================================================================
+// GOOGLE reCAPTCHA v2 HELPERS
+// ============================================================================
+function isLocalEnvironment() {
+    return (
+        in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1']) ||
+        (isset($_SERVER['SERVER_NAME']) && in_array($_SERVER['SERVER_NAME'], ['localhost', '127.0.0.1'])) ||
+        (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' && file_exists('C:\\xampp'))
+    );
+}
+
+function getRecaptchaSiteKey() {
+    if (defined('RECAPTCHA_SITE_KEY') && RECAPTCHA_SITE_KEY !== '') {
+        return RECAPTCHA_SITE_KEY;
+    }
+    $key = trim((string)getSetting('recaptcha_site_key', ''));
+    if ($key !== '') {
+        return $key;
+    }
+    // Official Google reCAPTCHA v2 test key for localhost development only
+    if (isLocalEnvironment()) {
+        return '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+    }
+    return '';
+}
+
+function getRecaptchaSecretKey() {
+    if (defined('RECAPTCHA_SECRET_KEY') && RECAPTCHA_SECRET_KEY !== '') {
+        return RECAPTCHA_SECRET_KEY;
+    }
+    $key = trim((string)getSetting('recaptcha_secret_key', ''));
+    if ($key !== '') {
+        return $key;
+    }
+    // Official Google reCAPTCHA v2 test secret for localhost development only
+    if (isLocalEnvironment()) {
+        return '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe';
+    }
+    return '';
+}
+
+function isRecaptchaEnabled() {
+    return getRecaptchaSiteKey() !== '' && getRecaptchaSecretKey() !== '';
+}
+
+function recaptchaField($wrapperClass = 'mb-3') {
+    if (!isRecaptchaEnabled()) {
+        return '';
+    }
+    $siteKey = htmlspecialchars(getRecaptchaSiteKey(), ENT_QUOTES, 'UTF-8');
+    $cls = htmlspecialchars($wrapperClass, ENT_QUOTES, 'UTF-8');
+    return '<div class="' . $cls . '"><div class="g-recaptcha" data-sitekey="' . $siteKey . '"></div></div>';
+}
+
+function verifyRecaptcha($response = null) {
+    if (!isRecaptchaEnabled()) {
+        return ['success' => true];
+    }
+
+    $token = trim((string)($response ?? ($_POST['g-recaptcha-response'] ?? '')));
+    if ($token === '') {
+        return ['success' => false, 'error' => 'Please complete the "I\'m not a robot" reCAPTCHA verification.'];
+    }
+
+    $secret = getRecaptchaSecretKey();
+    $postFields = http_build_query([
+        'secret'   => $secret,
+        'response' => $token,
+        'remoteip' => getClientIpAddress(),
+    ]);
+
+    $verifyUrl = 'https://www.google.com/recaptcha/api/siteverify';
+    $rawResponse = false;
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($verifyUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $postFields,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $rawResponse = curl_exec($ch);
+        curl_close($ch);
+    } else {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'POST',
+                'header'  => "Content-Type: application/x-www-form-urlencoded\r\n",
+                'content' => $postFields,
+                'timeout' => 8,
+            ],
+        ]);
+        $rawResponse = @file_get_contents($verifyUrl, false, $ctx);
+    }
+
+    if ($rawResponse === false) {
+        securityLog('RECAPTCHA_ERROR', 'Failed to reach Google reCAPTCHA siteverify endpoint');
+        return ['success' => false, 'error' => 'Unable to verify reCAPTCHA right now. Please try again.'];
+    }
+
+    $result = json_decode($rawResponse, true);
+    if (!is_array($result) || empty($result['success'])) {
+        $codes = isset($result['error-codes']) && is_array($result['error-codes']) ? implode(',', $result['error-codes']) : 'unknown';
+        securityLog('RECAPTCHA_FAIL', 'Error codes: ' . $codes);
+        return ['success' => false, 'error' => 'reCAPTCHA verification failed. Please try again.'];
+    }
+
+    return ['success' => true];
 }
 
 // Generate clean URL slug from title
@@ -643,8 +836,7 @@ function normalizeMediaPath($path, $default = '') {
         'assets/gallery/webp/',
         'assets/gallery/',
         'assets/img/',
-        'assets/',
-        'wp-content/uploads/'
+        'assets/'
     ];
 
     $filename = basename($cleanPath);
@@ -1288,6 +1480,10 @@ function renderPageBanner($pageSlug, $defaultTitle, $defaultSubtitle = '', $defa
 
 // Save and validate student enquiry or lead with source tagging
 function saveEnquiryLead($name, $email, $phone, $course = '', $message = '', $source = '', $fatherName = '', $city = '', $state = '', $college = '', $branch = '') {
+    // Anti-bot: max 8 form submissions per IP per 10 minutes
+    if (!rateLimitAllow('public_form', 8, 600)) {
+        return ['success' => false, 'error' => 'Too many submissions from your network. Please try again after 10 minutes.'];
+    }
     $name = trim((string)$name);
     $email = trim((string)$email);
     $phone = trim((string)$phone);
@@ -1393,6 +1589,10 @@ function saveEnquiryLead($name, $email, $phone, $course = '', $message = '', $so
 
 // Save and validate a student grievance / complaint
 function saveComplaint($name, $fatherName, $enrollmentNumber, $email, $phone, $instituteName, $courseName, $yearSemester, $complaintType, $complaintDetails) {
+    // Anti-bot: max 8 form submissions per IP per 10 minutes
+    if (!rateLimitAllow('public_form', 8, 600)) {
+        return ['success' => false, 'error' => 'Too many submissions from your network. Please try again after 10 minutes.'];
+    }
     $name = trim((string)$name);
     $fatherName = trim((string)$fatherName);
     $enrollmentNumber = trim((string)$enrollmentNumber);
@@ -4600,6 +4800,26 @@ function resolveCoursePdfUrl($rawUrl) {
     $segments = explode('/', $cleanPath);
     $encodedSegments = array_map('rawurlencode', $segments);
     return BASE_URL . implode('/', $encodedSegments);
+}
+
+/**
+ * Server-side rich HTML sanitizer: strips dangerous tags, inline event handlers, and javascript:/data: URIs.
+ */
+function sanitizeRichHtml($html) {
+    $html = (string)$html;
+    if (trim($html) === '') return '';
+
+    // Strip script/style/iframe/object/embed/meta/link/svg/form tags & contents
+    $html = preg_replace('/<\s*(script|style|iframe|object|embed|applet|form|svg)\b[^>]*>.*?<\s*\/\s*\1\s*>/is', '', $html);
+    $html = preg_replace('/<\s*(script|style|iframe|object|embed|applet|meta|link|base|form|input|button)\b[^>]*\/?>/is', '', $html);
+
+    // Strip on* event attributes (onclick, onerror, onload, etc.)
+    $html = preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
+
+    // Neutralize javascript:, vbscript:, data:text/html in href/src/action
+    $html = preg_replace('/\b(href|src|action)\s*=\s*(["\'])\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:[^"\']*\2/i', '$1=$2#$2', $html);
+
+    return trim($html);
 }
 
 /**

@@ -12,23 +12,28 @@ $enquiryMsg = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_enquiry'])) {
     requireCsrfToken();
-    $res = saveEnquiryLead(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        $_POST['course'] ?? '',
-        $_POST['message'] ?? '',
-        'Online Admission Form',
-        $_POST['father_name'] ?? '',
-        $_POST['city'] ?? '',
-        $_POST['state'] ?? '',
-        $_POST['college'] ?? ''
-    );
-    if ($res['success']) {
-        $enquirySuccess = true;
-        $enquiryMsg = $res['message'];
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $enquiryErr = $rcCheck['error'];
     } else {
-        $enquiryErr = $res['error'];
+        $res = saveEnquiryLead(
+            $_POST['name'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            $_POST['course'] ?? '',
+            $_POST['message'] ?? '',
+            'Online Admission Form',
+            $_POST['father_name'] ?? '',
+            $_POST['city'] ?? '',
+            $_POST['state'] ?? '',
+            $_POST['college'] ?? ''
+        );
+        if ($res['success']) {
+            $enquirySuccess = true;
+            $enquiryMsg = $res['message'];
+        } else {
+            $enquiryErr = $res['error'];
+        }
     }
 }
 
@@ -308,6 +313,8 @@ require_once __DIR__ . '/includes/header.php';
                             <label class="srku-label" for="admissionMessage">Specific Query / Academic Background (Optional)</label>
                             <textarea id="admissionMessage" name="message" class="form-control p-3" rows="3" style="border-radius:14px; border:1.5px solid #e2e8f0; font-size:0.94rem; background:#f8fafc;" placeholder="Enter any specific queries regarding fee installments, hostel accommodation, bus transport, or direct counseling..."><?php echo $enquirySuccess ? '' : sanitize($_POST['message'] ?? ''); ?></textarea>
                         </div>
+
+                        <?php echo recaptchaField('mb-3'); ?>
 
                         <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
                             <button type="submit" name="submit_enquiry" class="btn-srku-submit-v2" style="max-width:320px;">

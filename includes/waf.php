@@ -222,7 +222,7 @@ class SRKU_Security_WAF {
 <body>
     <div class="box">
         <h1>403 Forbidden</h1>
-        <p>Your request was flagged and blocked by the Bhabha University Web Application Firewall for containing potentially unsafe parameters.</p>
+        <p>Your request was flagged and blocked by the SRK University Web Application Firewall for containing potentially unsafe parameters.</p>
         <a href="/">Return to Home</a>
     </div>
 </body>

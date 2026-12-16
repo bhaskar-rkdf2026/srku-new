@@ -13,19 +13,24 @@ $enquiryErr = '';
 $enquiryMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_contact'])) {
     requireCsrfToken();
-    $res = saveEnquiryLead(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['phone'] ?? '',
-        $_POST['course'] ?? '',
-        $_POST['message'] ?? '',
-        'Contact & Admissions Page'
-    );
-    if ($res['success']) {
-        $enquirySuccess = true;
-        $enquiryMsg = $res['message'];
+    $rcCheck = verifyRecaptcha();
+    if (!$rcCheck['success']) {
+        $enquiryErr = $rcCheck['error'];
     } else {
-        $enquiryErr = $res['error'];
+        $res = saveEnquiryLead(
+            $_POST['name'] ?? '',
+            $_POST['email'] ?? '',
+            $_POST['phone'] ?? '',
+            $_POST['course'] ?? '',
+            $_POST['message'] ?? '',
+            'Contact & Admissions Page'
+        );
+        if ($res['success']) {
+            $enquirySuccess = true;
+            $enquiryMsg = $res['message'];
+        } else {
+            $enquiryErr = $res['error'];
+        }
     }
 }
 
@@ -122,6 +127,7 @@ $email = getSetting('email', 'exam@srku.edu.in');
                             <label class="form-label fw-bold text-dark small mb-1">Your Message / Query</label>
                             <textarea name="message" class="form-control py-2" rows="4" placeholder="Enter your query regarding eligibility, fees, or admission..."></textarea>
                         </div>
+                        <?php echo recaptchaField('mb-3'); ?>
                         <button type="submit" name="submit_contact" class="btn btn-srku w-100 py-2 justify-content-center">
                             <i class="fas fa-paper-plane me-1"></i> Submit Enquiry Now
                         </button>
