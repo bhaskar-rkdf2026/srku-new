@@ -65,6 +65,8 @@ DirectoryIndex index.php
 
     # Clean URLs for Main Navigation Pages
     RewriteRule ^about/?$ about.php [L,QSA]
+    RewriteRule ^about/(about-srk-university(-bhopal)?|about-srku|about-university)/?$ about.php [L,QSA,NC]
+    RewriteRule ^(about-srk-university-bhopal|about-srk-university|about-srku|about-university|about-sarvepalli-radhakrishnan-university)/?$ about.php [L,QSA,NC]
     RewriteRule ^about/why-srk/?$ why-srk.php [L,QSA]
     RewriteRule ^why-srk/?$ why-srk.php [L,QSA]
     RewriteRule ^about/srk-university-vision-and-mission/?$ vision-mission.php [L,QSA]

@@ -2,6 +2,10 @@
 require_once __DIR__ . '/includes/functions.php';
 
 $slug = sanitize($_GET['slug'] ?? '');
+if (in_array(strtolower($slug), ['about-srk-university-bhopal', 'about-srk-university', 'about-srku', 'about-university', 'about-sarvepalli-radhakrishnan-university'], true)) {
+    header("Location: " . BASE_URL . "about.php", true, 301);
+    exit;
+}
 $pageData = getPageBySlug($slug);
 
 if (!$pageData) {

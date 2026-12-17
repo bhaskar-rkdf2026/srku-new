@@ -193,17 +193,24 @@ $customSchemaJson = $seoResolved['schema_json'] ?? '';
 </script>
 
 <!-- ═══════ TOP BAR ═══════ -->
-<div class="srku-topbar">
+<?php
+$activeTopbarLinks = function_exists('getTopbarLinks') ? getTopbarLinks() : [];
+$activeErpLinks = function_exists('getErpLinks') ? getErpLinks() : [];
+$resolveTopUrl = function ($rawUrl) {
+    $u = trim((string)$rawUrl);
+    if ($u !== '' && strpos($u, 'http') !== 0 && strpos($u, 'mailto:') !== 0 && strpos($u, 'tel:') !== 0 && strpos($u, '#') !== 0) {
+        $u = BASE_URL . ltrim($u, '/');
+    }
+    return $u;
+};
+?>
+<div class="srku-topbar" style="position: relative; z-index: 1045;">
     <div class="container-xl">
-        <div class="d-flex justify-content-between align-items-center">
-            <div class="d-none d-md-flex gap-3">
-                <?php
-                $activeTopbarLinks = getTopbarLinks();
-                foreach ($activeTopbarLinks as $tbl):
-                    $tbUrl = $tbl['url'] ?? '';
-                    if ($tbUrl !== '' && strpos($tbUrl, 'http') !== 0 && strpos($tbUrl, 'mailto:') !== 0 && strpos($tbUrl, 'tel:') !== 0 && strpos($tbUrl, '#') !== 0) {
-                        $tbUrl = BASE_URL . ltrim($tbUrl, '/');
-                    }
+        <!-- Desktop Top Bar -->
+        <div class="d-none d-lg-flex justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <?php foreach ($activeTopbarLinks as $tbl):
+                    $tbUrl = $resolveTopUrl($tbl['url'] ?? '');
                     $tbTarget = !empty($tbl['target']) ? $tbl['target'] : '_self';
                     $tbIcon = !empty($tbl['icon']) ? $tbl['icon'] : 'fas fa-link text-warning';
                 ?>
@@ -212,10 +219,36 @@ $customSchemaJson = $seoResolved['schema_json'] ?? '';
                 </a>
                 <?php endforeach; ?>
             </div>
-            <div class="d-flex align-items-center gap-3 ms-auto ms-md-0">
+            <div class="d-flex align-items-center gap-3 ms-auto flex-shrink-0">
+                <!-- Student Login Direct Link -->
+                <a href="https://erp.srku.edu.in/" target="_blank" rel="noopener" class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2 d-inline-flex align-items-center gap-1" style="font-size:11px; border-radius:4px; line-height:1.7;">
+                    <i class="fas fa-user-graduate"></i> <span>Student Login</span>
+                </a>
+
                 <span class="topbar-info"><i class="fas fa-phone-alt me-1 text-warning"></i> <?php echo sanitize($helpline); ?></span>
-                <a href="mailto:<?php echo sanitize($email); ?>" class="topbar-info d-none d-sm-inline"><i class="fas fa-envelope me-1 text-warning"></i> <?php echo sanitize($email); ?></a>
+                <a href="mailto:<?php echo sanitize($email); ?>" class="topbar-info d-none d-xl-inline text-decoration-none"><i class="fas fa-envelope me-1 text-warning"></i> <?php echo sanitize($email); ?></a>
                 <a href="<?php echo sanitize($webmailLink); ?>" target="_blank" class="topbar-link text-warning fw-bold"><i class="fas fa-envelope-open-text me-1"></i> Webmail</a>
+            </div>
+        </div>
+
+        <!-- Mobile / Tablet Top Bar (Quick Links & Student Login Dropdown Modal Trigger) -->
+        <div class="d-flex d-lg-none justify-content-between align-items-center gap-2 py-1">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2 d-inline-flex align-items-center gap-1 fw-semibold" data-bs-toggle="modal" data-bs-target="#mobileQuickPortalsModal" style="font-size:11px; border-color:rgba(245,158,11,0.7); background:rgba(11,19,43,0.45);">
+                    <i class="fas fa-th text-warning"></i>
+                    <span>Quick Links</span>
+                    <i class="fas fa-chevron-down" style="font-size:9px;"></i>
+                </button>
+                <a href="https://erp.srku.edu.in/" target="_blank" rel="noopener" class="btn btn-sm btn-warning text-dark py-1 px-2 d-inline-flex align-items-center gap-1 fw-bold" style="font-size:11px;">
+                    <i class="fas fa-user-graduate"></i>
+                    <span>Student Login</span>
+                </a>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="tel:<?php echo preg_replace('/[^0-9+]/', '', $helpline); ?>" class="topbar-info text-decoration-none d-none d-sm-inline" style="font-size:11px;"><i class="fas fa-phone-alt text-warning me-1"></i><?php echo sanitize($helpline); ?></a>
+                <button type="button" class="btn btn-sm btn-light text-danger fw-bold py-1 px-2" data-bs-toggle="modal" data-bs-target="#quickAdmissionModal" style="font-size:11px;">
+                    <i class="fas fa-graduation-cap me-1"></i>Apply
+                </button>
             </div>
         </div>
     </div>

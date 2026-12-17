@@ -406,6 +406,74 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
     </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: MOBILE QUICK PORTALS & STUDENT LOGIN DROPDOWN
+═══════════════════════════════════════════════════════ -->
+<div class="modal fade" id="mobileQuickPortalsModal" tabindex="-1" aria-labelledby="mobileQuickPortalsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content text-white rounded-4 shadow-lg" style="background:#0b132b; border:2px solid #f59e0b;">
+            <div class="modal-header border-bottom border-secondary py-3 px-4">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0" id="mobileQuickPortalsLabel">
+                    <i class="fas fa-th text-warning"></i>
+                    <span>Quick Portals &amp; Links</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-sm-4">
+                <?php
+                $mobErpLinks = function_exists('getErpLinks') ? getErpLinks() : [];
+                $mobTopLinks = function_exists('getTopbarLinks') ? getTopbarLinks() : [];
+                $mobWebmail = function_exists('getSetting') ? getSetting('header_topbar_webmail_link', 'http://email.godaddy.com/') : 'http://email.godaddy.com/';
+                $mobResolve = function ($rawUrl) {
+                    $u = trim((string)$rawUrl);
+                    if ($u !== '' && strpos($u, 'http') !== 0 && strpos($u, 'mailto:') !== 0 && strpos($u, 'tel:') !== 0 && strpos($u, '#') !== 0) {
+                        $u = BASE_URL . ltrim($u, '/');
+                    }
+                    return $u;
+                };
+                ?>
+                <div class="text-warning fw-bold small text-uppercase mb-2 d-flex align-items-center gap-2" style="letter-spacing:0.6px; font-size:0.76rem;">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>Student &amp; Staff Logins</span>
+                </div>
+                <div class="d-flex flex-column gap-2 mb-4">
+                    <?php foreach ($mobErpLinks as $erp):
+                        $eUrl = $mobResolve($erp['url'] ?? '');
+                        $eTarget = !empty($erp['target']) ? $erp['target'] : '_blank';
+                        $eIcon = !empty($erp['icon']) ? $erp['icon'] : 'fas fa-user-shield';
+                    ?>
+                    <a href="<?php echo sanitize($eUrl); ?>" target="<?php echo sanitize($eTarget); ?>" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none text-white fw-semibold small" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);">
+                        <i class="<?php echo sanitize($eIcon); ?> text-warning" style="width:18px; text-align:center;"></i>
+                        <span><?php echo sanitize($erp['label'] ?? ''); ?></span>
+                    </a>
+                    <?php endforeach; ?>
+                    <a href="<?php echo sanitize($mobWebmail); ?>" target="_blank" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none text-white fw-semibold small" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);">
+                        <i class="fas fa-envelope-open-text text-warning" style="width:18px; text-align:center;"></i>
+                        <span>Official Web Mail</span>
+                    </a>
+                </div>
+
+                <div class="text-warning fw-bold small text-uppercase mb-2 d-flex align-items-center gap-2" style="letter-spacing:0.6px; font-size:0.76rem;">
+                    <i class="fas fa-university"></i>
+                    <span>Quick University Services</span>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <?php foreach ($mobTopLinks as $tbl):
+                        $tbUrl = $mobResolve($tbl['url'] ?? '');
+                        $tbTarget = !empty($tbl['target']) ? $tbl['target'] : '_self';
+                        $tbIcon = !empty($tbl['icon']) ? $tbl['icon'] : 'fas fa-link text-warning';
+                    ?>
+                    <a href="<?php echo sanitize($tbUrl); ?>" target="<?php echo sanitize($tbTarget); ?>" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none text-white fw-semibold small" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);">
+                        <i class="<?php echo sanitize($tbIcon); ?>" style="width:18px; text-align:center;"></i>
+                        <span><?php echo sanitize($tbl['label'] ?? ''); ?></span>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL 3: CREATIVE CAMPUS EVENTS & LATEST NOTIFICATIONS POPUP -->
 <?php require_once __DIR__ . '/popup_notifications_events.php'; ?>
 
