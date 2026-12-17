@@ -416,6 +416,48 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
 <!-- AJAX Form Handlers for Instant Sticky Popups -->
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Global client-side anti-link, anti-HTML/code & SQLi validation for all public POST forms
+    const urlPattern = /\b(?:https?:\/\/|ftp:\/\/|www\.)\S+|(?<![@.])\b[a-z0-9-]+\.(?:com|net|org|in|info|biz|ru|xyz|top|click|link|io|co|uk|edu|gov)\b(?:\/\S*)?/i;
+    const codePattern = /<[^>]*>|<\?php|\?>|\b(?:union\s+(?:all\s+)?select|select\s+.+\s+from|insert\s+into|update\s+.+\s+set|delete\s+from|drop\s+table|alter\s+table|truncate\s+table|information_schema|sleep\s*\(|benchmark\s*\(|exec\s*\(|eval\s*\(|javascript\s*:|vbscript\s*:|on(?:error|load|click|mouseover|focus)\s*=)\b/i;
+
+    document.addEventListener('input', function(e) {
+        if (e.target && typeof e.target.setCustomValidity === 'function') {
+            e.target.setCustomValidity('');
+        }
+    });
+
+    document.addEventListener('submit', function(e) {
+        const form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method !== 'POST') return;
+
+        const fields = form.querySelectorAll('input[type="text"], input:not([type]), textarea');
+        for (let i = 0; i < fields.length; i++) {
+            const el = fields[i];
+            if (el.disabled || el.readOnly || el.name === 'g-recaptcha-response') continue;
+            const val = (el.value || '').trim();
+            if (!val) continue;
+
+            if (codePattern.test(val)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                el.setCustomValidity('HTML tags, scripts, or SQL keywords are not allowed in this field.');
+                el.reportValidity();
+                el.focus();
+                return;
+            }
+            if (urlPattern.test(val)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                el.setCustomValidity('Website links or URLs are not allowed in this field.');
+                el.reportValidity();
+                el.focus();
+                return;
+            }
+        }
+    }, true);
+
     function checkFormRecaptcha(form, alertBox) {
         const rc = form.querySelector('.g-recaptcha');
         if (rc && typeof grecaptcha !== 'undefined' && rc.dataset.recaptchaWidgetId !== undefined) {

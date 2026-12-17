@@ -1567,45 +1567,145 @@ function saveMainMenuForm() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. TOPBAR QUICK LINKS BUILDER
+// 2, 3, 5. SHARED BUILDER FOR TOPBAR, ERP LOGINS & FOOTER LINKS (WITH EDIT)
 // ─────────────────────────────────────────────────────────────────────────────
-function renderTopbar() {
-    const container = document.getElementById('topbarItemsContainer');
-    const badge = document.getElementById('topbarCountBadge');
-    container.innerHTML = '';
-    badge.innerText = topbarItems.length + ' items';
+const simpleEditingState = {};
 
-    topbarItems.forEach((item, index) => {
+function renderSimpleLinkList(cfg) {
+    const container = document.getElementById(cfg.containerId);
+    const badge = document.getElementById(cfg.badgeId);
+    if (!container || !badge) return;
+
+    const items = cfg.items;
+    container.innerHTML = '';
+    badge.innerText = items.length + ' items';
+
+    items.forEach((item, index) => {
+        const isEditing = simpleEditingState[cfg.key] === index;
         const row = document.createElement('div');
-        row.className = 'menu-item-card p-2 px-3 d-flex align-items-center justify-content-between';
-        row.draggable = true;
+        row.className = 'menu-item-card p-2 px-3 mb-2';
+        row.draggable = !isEditing;
+
+        const iconHtml = cfg.hasIcon
+            ? `<i class="${escapeHtml(item.icon || cfg.defaultIcon)}"></i>`
+            : '';
+
+        const editPanelHtml = isEditing ? `
+            <div class="mt-2 pt-2 border-top bg-light p-2 rounded-3">
+                <div class="row g-2 align-items-end">
+                    <div class="${cfg.hasIcon ? 'col-md-4' : 'col-md-5'}">
+                        <label class="form-label small fw-bold text-muted mb-1">Label</label>
+                        <input type="text" class="form-control form-control-sm" value="${escapeHtml(item.label || '')}" oninput="${cfg.varName}[${index}].label = this.value">
+                    </div>
+                    <div class="${cfg.hasIcon ? 'col-md-4' : 'col-md-5'}">
+                        <label class="form-label small fw-bold text-muted mb-1">URL / Route</label>
+                        <input type="text" class="form-control form-control-sm" value="${escapeHtml(item.url || '')}" oninput="${cfg.varName}[${index}].url = this.value">
+                    </div>
+                    ${cfg.hasIcon ? `
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-muted mb-1">Icon Class</label>
+                        <input type="text" class="form-control form-control-sm" value="${escapeHtml(item.icon || '')}" oninput="${cfg.varName}[${index}].icon = this.value">
+                    </div>` : ''}
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-muted mb-1">Target</label>
+                        <select class="form-select form-select-sm" onchange="${cfg.varName}[${index}].target = this.value">
+                            <option value="_self" ${(item.target || '_self') === '_self' ? 'selected' : ''}>Same Tab</option>
+                            <option value="_blank" ${item.target === '_blank' ? 'selected' : ''}>New Tab</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end mt-2">
+                    <button type="button" class="btn btn-sm btn-success fw-semibold px-3" onclick="toggleSimpleEdit('${cfg.key}', ${index}, '${cfg.renderFn}')">
+                        <i class="fas fa-check me-1"></i> Done
+                    </button>
+                </div>
+            </div>
+        ` : '';
+
         row.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <span class="menu-item-drag-handle"><i class="fas fa-grip-vertical"></i></span>
-                <i class="${escapeHtml(item.icon || 'fas fa-link')}"></i>
-                <strong>${escapeHtml(item.label)}</strong>
-                <small class="text-muted ms-2">(${escapeHtml(item.url)})</small>
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 text-truncate">
+                    <span class="menu-item-drag-handle"><i class="fas fa-grip-vertical"></i></span>
+                    ${iconHtml}
+                    <strong>${escapeHtml(item.label)}</strong>
+                    <small class="text-muted ms-1 text-truncate">(${escapeHtml(item.url)})</small>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button type="button" class="menu-btn-icon ${isEditing ? 'text-success' : 'text-primary'}" title="Edit link" onclick="toggleSimpleEdit('${cfg.key}', ${index}, '${cfg.renderFn}')">
+                        <i class="fas ${isEditing ? 'fa-check' : 'fa-pen'}"></i>
+                    </button>
+                    <button type="button" class="menu-btn-icon" title="Move up" onclick="moveSimpleItem('${cfg.key}', ${index}, -1, '${cfg.renderFn}')"><i class="fas fa-arrow-up"></i></button>
+                    <button type="button" class="menu-btn-icon" title="Move down" onclick="moveSimpleItem('${cfg.key}', ${index}, 1, '${cfg.renderFn}')"><i class="fas fa-arrow-down"></i></button>
+                    <button type="button" class="menu-btn-icon text-danger" title="Delete" onclick="deleteSimpleItem('${cfg.key}', ${index}, '${cfg.renderFn}', '${escapeHtml(cfg.deleteLabel)}')"><i class="fas fa-trash-alt"></i></button>
+                </div>
             </div>
-            <div class="d-flex align-items-center gap-1">
-                <button type="button" class="menu-btn-icon" onclick="moveTopbarItem(${index}, -1)"><i class="fas fa-arrow-up"></i></button>
-                <button type="button" class="menu-btn-icon" onclick="moveTopbarItem(${index}, 1)"><i class="fas fa-arrow-down"></i></button>
-                <button type="button" class="menu-btn-icon text-danger" onclick="deleteTopbarItem(${index})"><i class="fas fa-trash-alt"></i></button>
-            </div>
+            ${editPanelHtml}
         `;
 
-        row.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', index); });
-        row.addEventListener('dragover', (e) => { e.preventDefault(); });
-        row.addEventListener('drop', (e) => {
-            e.preventDefault();
-            const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
-            if (!isNaN(from) && from !== index) {
-                const moved = topbarItems.splice(from, 1)[0];
-                topbarItems.splice(index, 0, moved);
-                renderTopbar();
-            }
-        });
+        if (!isEditing) {
+            row.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', index); });
+            row.addEventListener('dragover', (e) => { e.preventDefault(); });
+            row.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                if (!isNaN(from) && from !== index) {
+                    const moved = items.splice(from, 1)[0];
+                    items.splice(index, 0, moved);
+                    simpleEditingState[cfg.key] = null;
+                    window[cfg.renderFn]();
+                }
+            });
+        }
 
         container.appendChild(row);
+    });
+}
+
+function getSimpleItemsArray(key) {
+    if (key === 'topbar') return topbarItems;
+    if (key === 'erp') return erpItems;
+    if (key === 'footerQuick') return footerQuickItems;
+    if (key === 'footerUnits') return footerUnitsItems;
+    return [];
+}
+
+function toggleSimpleEdit(key, index, renderFn) {
+    simpleEditingState[key] = (simpleEditingState[key] === index) ? null : index;
+    window[renderFn]();
+}
+
+function moveSimpleItem(key, idx, delta, renderFn) {
+    const items = getSimpleItemsArray(key);
+    const n = idx + delta;
+    if (n < 0 || n >= items.length) return;
+    const moved = items.splice(idx, 1)[0];
+    items.splice(n, 0, moved);
+    if (simpleEditingState[key] === idx) simpleEditingState[key] = n;
+    window[renderFn]();
+}
+
+function deleteSimpleItem(key, idx, renderFn, labelPrefix) {
+    const items = getSimpleItemsArray(key);
+    if (!items[idx]) return;
+    if (confirm('Delete ' + labelPrefix + ': ' + items[idx].label + '?')) {
+        items.splice(idx, 1);
+        simpleEditingState[key] = null;
+        window[renderFn]();
+    }
+}
+
+// 2. TOPBAR QUICK LINKS BUILDER
+function renderTopbar() {
+    renderSimpleLinkList({
+        key: 'topbar',
+        varName: 'topbarItems',
+        items: topbarItems,
+        containerId: 'topbarItemsContainer',
+        badgeId: 'topbarCountBadge',
+        hasIcon: true,
+        defaultIcon: 'fas fa-link',
+        renderFn: 'renderTopbar',
+        deleteLabel: 'topbar link'
     });
 }
 
@@ -1628,64 +1728,23 @@ function addTopbarItem() {
     renderTopbar();
 }
 
-function moveTopbarItem(idx, delta) {
-    const n = idx + delta;
-    if (n < 0 || n >= topbarItems.length) return;
-    const item = topbarItems.splice(idx, 1)[0];
-    topbarItems.splice(n, 0, item);
-    renderTopbar();
-}
-
-function deleteTopbarItem(idx) {
-    if (confirm('Delete topbar link: ' + topbarItems[idx].label + '?')) {
-        topbarItems.splice(idx, 1);
-        renderTopbar();
-    }
-}
-
 function saveTopbarForm() {
     document.getElementById('topbarLinksJsonInput').value = JSON.stringify(topbarItems);
     document.getElementById('topbarForm').submit();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 3. ERP LOGINS BUILDER
-// ─────────────────────────────────────────────────────────────────────────────
 function renderErp() {
-    const container = document.getElementById('erpItemsContainer');
-    const badge = document.getElementById('erpCountBadge');
-    container.innerHTML = '';
-    badge.innerText = erpItems.length + ' items';
-
-    erpItems.forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'menu-item-card p-2 px-3 d-flex align-items-center justify-content-between';
-        row.draggable = true;
-        row.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <span class="menu-item-drag-handle"><i class="fas fa-grip-vertical"></i></span>
-                <i class="${escapeHtml(item.icon || 'fas fa-key text-success')}"></i>
-                <strong>${escapeHtml(item.label)}</strong>
-                <small class="text-muted ms-2">(${escapeHtml(item.url)})</small>
-            </div>
-            <div class="d-flex align-items-center gap-1">
-                <button type="button" class="menu-btn-icon" onclick="moveErpItem(${index}, -1)"><i class="fas fa-arrow-up"></i></button>
-                <button type="button" class="menu-btn-icon" onclick="moveErpItem(${index}, 1)"><i class="fas fa-arrow-down"></i></button>
-                <button type="button" class="menu-btn-icon text-danger" onclick="deleteErpItem(${index})"><i class="fas fa-trash-alt"></i></button>
-            </div>
-        `;
-        row.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', index); });
-        row.addEventListener('dragover', (e) => { e.preventDefault(); });
-        row.addEventListener('drop', (e) => {
-            e.preventDefault();
-            const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
-            if (!isNaN(from) && from !== index) {
-                const moved = erpItems.splice(from, 1)[0];
-                erpItems.splice(index, 0, moved);
-                renderErp();
-            }
-        });
-        container.appendChild(row);
+    renderSimpleLinkList({
+        key: 'erp',
+        varName: 'erpItems',
+        items: erpItems,
+        containerId: 'erpItemsContainer',
+        badgeId: 'erpCountBadge',
+        hasIcon: true,
+        defaultIcon: 'fas fa-key text-success',
+        renderFn: 'renderErp',
+        deleteLabel: 'ERP link'
     });
 }
 
@@ -1707,63 +1766,23 @@ function addErpItem() {
     renderErp();
 }
 
-function moveErpItem(idx, delta) {
-    const n = idx + delta;
-    if (n < 0 || n >= erpItems.length) return;
-    const it = erpItems.splice(idx, 1)[0];
-    erpItems.splice(n, 0, it);
-    renderErp();
-}
-
-function deleteErpItem(idx) {
-    if (confirm('Delete ERP link: ' + erpItems[idx].label + '?')) {
-        erpItems.splice(idx, 1);
-        renderErp();
-    }
-}
-
 function saveErpForm() {
     document.getElementById('erpLinksJsonInput').value = JSON.stringify(erpItems);
     document.getElementById('erpForm').submit();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 5. FOOTER QUICK LINKS & UNITS BUILDER
-// ─────────────────────────────────────────────────────────────────────────────
 function renderFooterQuick() {
-    const container = document.getElementById('footerQuickItemsContainer');
-    const badge = document.getElementById('footerQuickCountBadge');
-    container.innerHTML = '';
-    badge.innerText = footerQuickItems.length + ' items';
-
-    footerQuickItems.forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'menu-item-card p-2 px-3 d-flex align-items-center justify-content-between mb-2';
-        row.draggable = true;
-        row.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <span class="menu-item-drag-handle"><i class="fas fa-grip-vertical"></i></span>
-                <strong>${escapeHtml(item.label)}</strong>
-                <small class="text-muted">(${escapeHtml(item.url)})</small>
-            </div>
-            <div class="d-flex align-items-center gap-1">
-                <button type="button" class="menu-btn-icon" onclick="moveFooterQuickItem(${index}, -1)"><i class="fas fa-arrow-up"></i></button>
-                <button type="button" class="menu-btn-icon" onclick="moveFooterQuickItem(${index}, 1)"><i class="fas fa-arrow-down"></i></button>
-                <button type="button" class="menu-btn-icon text-danger" onclick="deleteFooterQuickItem(${index})"><i class="fas fa-trash-alt"></i></button>
-            </div>
-        `;
-        row.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', index); });
-        row.addEventListener('dragover', (e) => { e.preventDefault(); });
-        row.addEventListener('drop', (e) => {
-            e.preventDefault();
-            const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
-            if (!isNaN(from) && from !== index) {
-                const moved = footerQuickItems.splice(from, 1)[0];
-                footerQuickItems.splice(index, 0, moved);
-                renderFooterQuick();
-            }
-        });
-        container.appendChild(row);
+    renderSimpleLinkList({
+        key: 'footerQuick',
+        varName: 'footerQuickItems',
+        items: footerQuickItems,
+        containerId: 'footerQuickItemsContainer',
+        badgeId: 'footerQuickCountBadge',
+        hasIcon: false,
+        defaultIcon: '',
+        renderFn: 'renderFooterQuick',
+        deleteLabel: 'footer quick link'
     });
 }
 
@@ -1782,55 +1801,17 @@ function addFooterQuickItem() {
     renderFooterQuick();
 }
 
-function moveFooterQuickItem(idx, delta) {
-    const n = idx + delta;
-    if (n < 0 || n >= footerQuickItems.length) return;
-    const it = footerQuickItems.splice(idx, 1)[0];
-    footerQuickItems.splice(n, 0, it);
-    renderFooterQuick();
-}
-
-function deleteFooterQuickItem(idx) {
-    if (confirm('Delete footer quick link: ' + footerQuickItems[idx].label + '?')) {
-        footerQuickItems.splice(idx, 1);
-        renderFooterQuick();
-    }
-}
-
 function renderFooterUnits() {
-    const container = document.getElementById('footerUnitsItemsContainer');
-    const badge = document.getElementById('footerUnitsCountBadge');
-    container.innerHTML = '';
-    badge.innerText = footerUnitsItems.length + ' items';
-
-    footerUnitsItems.forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'menu-item-card p-2 px-3 d-flex align-items-center justify-content-between mb-2';
-        row.draggable = true;
-        row.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <span class="menu-item-drag-handle"><i class="fas fa-grip-vertical"></i></span>
-                <strong>${escapeHtml(item.label)}</strong>
-                <small class="text-muted">(${escapeHtml(item.url)})</small>
-            </div>
-            <div class="d-flex align-items-center gap-1">
-                <button type="button" class="menu-btn-icon" onclick="moveFooterUnitItem(${index}, -1)"><i class="fas fa-arrow-up"></i></button>
-                <button type="button" class="menu-btn-icon" onclick="moveFooterUnitItem(${index}, 1)"><i class="fas fa-arrow-down"></i></button>
-                <button type="button" class="menu-btn-icon text-danger" onclick="deleteFooterUnitItem(${index})"><i class="fas fa-trash-alt"></i></button>
-            </div>
-        `;
-        row.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', index); });
-        row.addEventListener('dragover', (e) => { e.preventDefault(); });
-        row.addEventListener('drop', (e) => {
-            e.preventDefault();
-            const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
-            if (!isNaN(from) && from !== index) {
-                const moved = footerUnitsItems.splice(from, 1)[0];
-                footerUnitsItems.splice(index, 0, moved);
-                renderFooterUnits();
-            }
-        });
-        container.appendChild(row);
+    renderSimpleLinkList({
+        key: 'footerUnits',
+        varName: 'footerUnitsItems',
+        items: footerUnitsItems,
+        containerId: 'footerUnitsItemsContainer',
+        badgeId: 'footerUnitsCountBadge',
+        hasIcon: false,
+        defaultIcon: '',
+        renderFn: 'renderFooterUnits',
+        deleteLabel: 'unit link'
     });
 }
 
@@ -1847,21 +1828,6 @@ function addFooterUnitItem() {
     document.getElementById('addFcuLabel').value = '';
     document.getElementById('addFcuUrl').value = '';
     renderFooterUnits();
-}
-
-function moveFooterUnitItem(idx, delta) {
-    const n = idx + delta;
-    if (n < 0 || n >= footerUnitsItems.length) return;
-    const it = footerUnitsItems.splice(idx, 1)[0];
-    footerUnitsItems.splice(n, 0, it);
-    renderFooterUnits();
-}
-
-function deleteFooterUnitItem(idx) {
-    if (confirm('Delete unit link: ' + footerUnitsItems[idx].label + '?')) {
-        footerUnitsItems.splice(idx, 1);
-        renderFooterUnits();
-    }
 }
 
 function saveFooterMasterForm() {

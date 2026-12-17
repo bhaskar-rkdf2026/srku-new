@@ -163,7 +163,7 @@ function getRecaptchaSiteKey() {
     if (isLocalEnvironment()) {
         return '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
     }
-    return '';
+    return '6LeHCkkuAAAAAAh8bcz9jSzqkKIlhv0oExK0oQtC';
 }
 
 function getRecaptchaSecretKey() {
@@ -178,7 +178,7 @@ function getRecaptchaSecretKey() {
     if (isLocalEnvironment()) {
         return '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe';
     }
-    return '';
+    return '6LeHCkkuAAAAAAvKhtulkQ55FCG4UPDifBdghc87';
 }
 
 function isRecaptchaEnabled() {
@@ -1478,6 +1478,30 @@ function renderPageBanner($pageSlug, $defaultTitle, $defaultSubtitle = '', $defa
     <?php
 }
 
+// Validate free-text form fields against links, HTML/code, SQLi patterns, and excessive length
+function validateCleanFormText($value, $fieldLabel = 'Input', $maxLen = 1000) {
+    $value = trim((string)$value);
+    if ($value === '') {
+        return ['valid' => true, 'value' => ''];
+    }
+    if (function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') > $maxLen : strlen($value) > $maxLen) {
+        return ['valid' => false, 'error' => "$fieldLabel is too long (maximum $maxLen characters allowed)."];
+    }
+    if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value)) {
+        return ['valid' => false, 'error' => "$fieldLabel contains invalid control characters."];
+    }
+    if (preg_match('/<[^>]*>|<\?php|\?>/i', $value)) {
+        return ['valid' => false, 'error' => "$fieldLabel must not contain HTML or code tags."];
+    }
+    if (preg_match('/\b(?:https?:\/\/|ftp:\/\/|www\.)\S+|(?<![@.])\b[a-z0-9-]+\.(?:com|net|org|in|info|biz|ru|xyz|top|click|link|io|co|uk|edu|gov)\b(?:\/\S*)?/i', $value)) {
+        return ['valid' => false, 'error' => "$fieldLabel must not contain website links or URLs."];
+    }
+    if (preg_match('/\b(?:union\s+(?:all\s+)?select|select\s+.+\s+from|insert\s+into|update\s+.+\s+set|delete\s+from|drop\s+table|alter\s+table|truncate\s+table|information_schema|sleep\s*\(|benchmark\s*\(|exec\s*\(|eval\s*\(|javascript\s*:|vbscript\s*:|on(?:error|load|click|mouseover|focus)\s*=)\b/i', $value)) {
+        return ['valid' => false, 'error' => "$fieldLabel contains disallowed script or SQL keywords."];
+    }
+    return ['valid' => true, 'value' => $value];
+}
+
 // Save and validate student enquiry or lead with source tagging
 function saveEnquiryLead($name, $email, $phone, $course = '', $message = '', $source = '', $fatherName = '', $city = '', $state = '', $college = '', $branch = '') {
     // Anti-bot: max 8 form submissions per IP per 10 minutes
@@ -1510,7 +1534,7 @@ function saveEnquiryLead($name, $email, $phone, $course = '', $message = '', $so
     }
 
     // 3. Email validation
-    if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (empty($email) || strlen($email) > 120 || preg_match('/[\r\n<>]/', $email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return ['success' => false, 'error' => 'Please enter a valid email address (e.g. name@domain.com).'];
     }
 
@@ -1537,6 +1561,20 @@ function saveEnquiryLead($name, $email, $phone, $course = '', $message = '', $so
     }
     if (!empty($state) && !preg_match("/^[a-zA-Z\s\.\'-]{2,60}$/", $state)) {
         return ['success' => false, 'error' => 'State name must contain only alphabets and spaces (no numbers allowed).'];
+    }
+
+    // 6. Anti-link, anti-code & SQLi validation for text fields
+    foreach ([
+        [$course, 'Course', 150],
+        [$branch, 'Branch / Specialization', 150],
+        [$college, 'College / Institute', 150],
+        [$source, 'Source', 120],
+        [$message, 'Message / Query', 1000]
+    ] as $chk) {
+        $v = validateCleanFormText($chk[0], $chk[1], $chk[2]);
+        if (!$v['valid']) {
+            return ['success' => false, 'error' => $v['error']];
+        }
     }
 
     $fullMsg = $message;
@@ -1618,7 +1656,7 @@ function saveComplaint($name, $fatherName, $enrollmentNumber, $email, $phone, $i
     }
 
     // 3. Email validation
-    if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (empty($email) || strlen($email) > 120 || preg_match('/[\r\n<>]/', $email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return ['success' => false, 'error' => 'Please enter a valid email address (e.g. name@domain.com).'];
     }
 
@@ -1638,7 +1676,24 @@ function saveComplaint($name, $fatherName, $enrollmentNumber, $email, $phone, $i
     }
     $phone = $cleanPhone;
 
-    // 5. Complaint details
+    // 5. Enrollment & text fields validation (anti-link, anti-code, SQLi)
+    if (!empty($enrollmentNumber) && !preg_match('/^[A-Za-z0-9\-\/\_\s]{2,50}$/', $enrollmentNumber)) {
+        return ['success' => false, 'error' => 'Enrollment Number may only contain letters, numbers, spaces, hyphens (-), and slashes (/).'];
+    }
+    foreach ([
+        [$instituteName, 'Institute / College Name', 150],
+        [$courseName, 'Course Name', 150],
+        [$yearSemester, 'Year / Semester', 60],
+        [$complaintType, 'Complaint Type', 100],
+        [$complaintDetails, 'Complaint Details', 2000]
+    ] as $chk) {
+        $v = validateCleanFormText($chk[0], $chk[1], $chk[2]);
+        if (!$v['valid']) {
+            return ['success' => false, 'error' => $v['error']];
+        }
+    }
+
+    // 6. Complaint details minimum length
     if (strlen($complaintDetails) < 10) {
         return ['success' => false, 'error' => 'Please describe your complaint in at least 10 characters.'];
     }
@@ -1693,7 +1748,7 @@ function saveComplaint($name, $fatherName, $enrollmentNumber, $email, $phone, $i
 
         return ['success' => true, 'message' => 'Your complaint has been registered successfully. Our grievance cell will review it and contact you shortly.'];
     } catch (Exception $ex) {
-        return ['success' => false, 'error' => 'Failed to register complaint: ' . $ex->getMessage()];
+        return ['success' => false, 'error' => 'Unable to register complaint at this moment. Please try again or contact the university office.'];
     }
 }
 

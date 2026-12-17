@@ -497,11 +497,22 @@ require_once __DIR__ . '/includes/header.php';
                             }
                         } catch (Exception $e) {}
 
+                        $seenTitles = [strtolower(trim((string)($doc['title'] ?? ''))) => true];
+                        $currentPdfNorm = strtolower(trim(ltrim((string)($doc['pdf_path'] ?? ''), '/')));
+                        $seenPdfs = $currentPdfNorm !== '' ? [$currentPdfNorm => true] : [];
+
                         $count = 0;
                         foreach ($allDocsList as $k => $item): 
                             if ($k === $slug) continue;
+                            $titleNorm = strtolower(trim((string)($item['title'] ?? '')));
+                            $pdfNorm = strtolower(trim(ltrim((string)($item['pdf_path'] ?? ''), '/')));
+                            if (($titleNorm !== '' && isset($seenTitles[$titleNorm])) || ($pdfNorm !== '' && isset($seenPdfs[$pdfNorm]))) {
+                                continue;
+                            }
                             if ($item['category'] === $doc['category'] || $count < 4):
                                 $count++;
+                                if ($titleNorm !== '') $seenTitles[$titleNorm] = true;
+                                if ($pdfNorm !== '') $seenPdfs[$pdfNorm] = true;
                         ?>
                             <li>
                                 <a href="<?php echo BASE_URL; ?>document/<?php echo $k; ?>" class="text-decoration-none text-navy d-flex align-items-center justify-content-between p-2 rounded-2 hover-bg-light">
