@@ -136,6 +136,13 @@ try {
     $error = 'Unable to fetch timetables: ' . $e->getMessage();
 }
 
+$totalTimetables = count($timetables);
+$perPage = 15;
+$totalPages = max(1, (int)ceil($totalTimetables / $perPage));
+$currentPage = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+$offset = ($currentPage - 1) * $perPage;
+$pagedTimetables = array_slice($timetables, $offset, $perPage);
+
 $categoriesList = [
     'Engineering & Polytechnic',
     'Agriculture & Allied Sciences',
@@ -229,8 +236,8 @@ try {
                     <input type="file" name="pdf_file" class="form-control form-control-sm" accept=".pdf">
                     <?php if (!empty($editItem['file_url'])): ?>
                         <div class="mt-1">
-                            <a href="<?php echo htmlspecialchars(strpos($editItem['file_url'], 'http') === 0 ? $editItem['file_url'] : BASE_URL . $editItem['file_url']); ?>" target="_blank" class="small text-danger">
-                                <i class="fas fa-file-pdf me-1"></i> Current PDF Link (<?php echo htmlspecialchars($editItem['filename'] ?? ''); ?>)
+                            <a href="<?php echo htmlspecialchars(strpos($editItem['file_url'], 'http') === 0 ? $editItem['file_url'] : BASE_URL . $editItem['file_url']); ?>" target="_blank" class="small text-danger d-inline-block text-truncate mw-100" title="<?php echo htmlspecialchars($editItem['filename'] ?? ''); ?>">
+                                <i class="fas fa-file-pdf me-1"></i> Current PDF (<?php echo htmlspecialchars($editItem['filename'] ?? ''); ?>)
                             </a>
                         </div>
                     <?php endif; ?>
@@ -286,18 +293,18 @@ try {
             </form>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 0.88rem;">
+                <table class="table table-hover align-middle mb-0" style="font-size: 0.86rem; table-layout: fixed; width: 100%;">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 5%;">#</th>
-                            <th style="width: 42%;">Course &amp; Details</th>
-                            <th style="width: 25%;">Faculty / Category</th>
-                            <th style="width: 10%;">Status</th>
-                            <th style="width: 18%;" class="text-end">Actions</th>
+                            <th style="width: 38px;">#</th>
+                            <th style="width: 44%;">Course &amp; Details</th>
+                            <th style="width: 24%;">Faculty / Category</th>
+                            <th style="width: 11%;">Status</th>
+                            <th style="width: 90px;" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if (empty($timetables)): ?>
+                        <?php if (empty($pagedTimetables)): ?>
                             <tr>
                                 <td colspan="5" class="text-center py-4 text-muted">
                                     <i class="fas fa-folder-open fa-2x mb-2 d-block text-secondary"></i>
@@ -305,22 +312,24 @@ try {
                                 </td>
                             </tr>
                         <?php else: ?>
-                            <?php foreach ($timetables as $idx => $t): ?>
+                            <?php foreach ($pagedTimetables as $idx => $t): ?>
                                 <tr>
-                                    <td class="text-muted fw-bold"><?php echo $idx + 1; ?></td>
-                                    <td>
+                                    <td class="text-muted fw-bold"><?php echo $offset + $idx + 1; ?></td>
+                                    <td style="min-width: 0; overflow-wrap: anywhere;">
                                         <div class="fw-bold text-navy"><?php echo htmlspecialchars($t['course_title'] ?? ''); ?></div>
+                                        <?php if (!empty($t['details'])): ?>
                                         <small class="text-muted d-block" style="font-size: 0.78rem;">
-                                            <?php echo htmlspecialchars($t['details'] ?? ''); ?>
+                                            <?php echo htmlspecialchars($t['details']); ?>
                                         </small>
+                                        <?php endif; ?>
                                         <?php if (!empty($t['file_url'])): ?>
-                                            <a href="<?php echo htmlspecialchars(strpos($t['file_url'], 'http') === 0 ? $t['file_url'] : BASE_URL . $t['file_url']); ?>" target="_blank" class="small text-danger fw-semibold" style="font-size: 0.75rem;">
+                                            <a href="<?php echo htmlspecialchars(strpos($t['file_url'], 'http') === 0 ? $t['file_url'] : BASE_URL . $t['file_url']); ?>" target="_blank" class="small text-danger fw-semibold d-block text-truncate mt-1" style="font-size: 0.75rem;" title="<?php echo htmlspecialchars($t['filename'] ?? ''); ?>">
                                                 <i class="fas fa-file-pdf me-1"></i> View PDF (<?php echo htmlspecialchars($t['filename'] ?? ''); ?>)
                                             </a>
                                         <?php endif; ?>
                                     </td>
                                     <td>
-                                        <span class="badge bg-light text-navy border rounded-pill px-2 py-1" style="font-size: 0.75rem;">
+                                        <span class="badge bg-light text-navy border rounded-3 px-2 py-1 text-wrap text-start lh-sm" style="font-size: 0.73rem;">
                                             <?php echo htmlspecialchars($t['category']); ?>
                                         </span>
                                     </td>
@@ -329,13 +338,15 @@ try {
                                             <?php echo ucfirst($t['status']); ?>
                                         </a>
                                     </td>
-                                    <td class="text-end">
-                                        <a href="manage_timetables.php?action=edit&id=<?php echo $t['id']; ?>#entry-form" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="Edit">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <a href="manage_timetables.php?action=delete&id=<?php echo $t['id']; ?>" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 ms-1" onclick="return confirm('Are you sure you want to delete this examination time table?');" title="Delete">
-                                            <i class="fas fa-trash"></i>
-                                        </a>
+                                    <td class="text-end text-nowrap">
+                                        <div class="action-btn-group">
+                                            <a href="manage_timetables.php?action=edit&id=<?php echo $t['id']; ?>#entry-form" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="manage_timetables.php?action=delete&id=<?php echo $t['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this examination time table?');" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -343,6 +354,63 @@ try {
                     </tbody>
                 </table>
             </div>
+
+            <?php if ($totalPages > 1):
+                $buildPageUrl = function ($p) use ($selectedCat, $searchQuery) {
+                    $qs = ['page' => $p];
+                    if ($selectedCat !== '') $qs['filter_cat'] = $selectedCat;
+                    if ($searchQuery !== '') $qs['q'] = $searchQuery;
+                    return 'manage_timetables.php?' . http_build_query($qs);
+                };
+                $showFrom = $offset + 1;
+                $showTo = min($totalTimetables, $offset + count($pagedTimetables));
+            ?>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                <small class="text-muted">Showing <strong><?php echo $showFrom; ?>–<?php echo $showTo; ?></strong> of <strong><?php echo $totalTimetables; ?></strong></small>
+                <style>
+                    .srku-admin-pagination .page-link {
+                        color: #0e1f45;
+                        border-color: #cbd5e1;
+                    }
+                    .srku-admin-pagination .page-link:hover {
+                        color: #18183d;
+                        background-color: #f1f5f9;
+                        border-color: #94a3b8;
+                    }
+                    .srku-admin-pagination .page-item.active .page-link {
+                        background-color: #18183d;
+                        border-color: #18183d;
+                        color: #ffffff;
+                    }
+                </style>
+                <nav aria-label="Timetables pagination">
+                    <ul class="pagination pagination-sm srku-admin-pagination mb-0">
+                        <li class="page-item <?php echo $currentPage <= 1 ? 'disabled' : ''; ?>">
+                            <a class="page-link" href="<?php echo $currentPage > 1 ? htmlspecialchars($buildPageUrl($currentPage - 1)) : '#'; ?>">&laquo; Prev</a>
+                        </li>
+                        <?php
+                        $startP = max(1, $currentPage - 2);
+                        $endP = min($totalPages, $currentPage + 2);
+                        if ($startP > 1): ?>
+                            <li class="page-item"><a class="page-link" href="<?php echo htmlspecialchars($buildPageUrl(1)); ?>">1</a></li>
+                            <?php if ($startP > 2): ?><li class="page-item disabled"><span class="page-link">...</span></li><?php endif; ?>
+                        <?php endif;
+                        for ($p = $startP; $p <= $endP; $p++): ?>
+                            <li class="page-item <?php echo $p === $currentPage ? 'active' : ''; ?>">
+                                <a class="page-link" href="<?php echo htmlspecialchars($buildPageUrl($p)); ?>"><?php echo $p; ?></a>
+                            </li>
+                        <?php endfor;
+                        if ($endP < $totalPages):
+                            if ($endP < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">...</span></li><?php endif; ?>
+                            <li class="page-item"><a class="page-link" href="<?php echo htmlspecialchars($buildPageUrl($totalPages)); ?>"><?php echo $totalPages; ?></a></li>
+                        <?php endif; ?>
+                        <li class="page-item <?php echo $currentPage >= $totalPages ? 'disabled' : ''; ?>">
+                            <a class="page-link" href="<?php echo $currentPage < $totalPages ? htmlspecialchars($buildPageUrl($currentPage + 1)) : '#'; ?>">Next &raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            <?php endif; ?>
 
         </div>
     </div>

@@ -27,6 +27,9 @@ if (!in_array($action, ['login', 'forgot', 'reset'], true)) {
 }
 
 $error = '';
+if (($_GET['err'] ?? '') === 'suspended') {
+    $error = "Your admin account has been suspended or deactivated. Please contact the Super Admin.";
+}
 $success = '';
 $resetTokenValid = false;
 $resetToken = trim($_GET['token'] ?? $_POST['token'] ?? '');
@@ -165,32 +168,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $remainingMins = ceil((900 - (time() - $_SESSION['last_failed_attempt'])) / 60);
                 $error = "Too many failed login attempts. For security, please wait {$remainingMins} minutes before trying again.";
             } else {
-                $username = sanitize($_POST['username'] ?? '');
+                $username = trim((string)($_POST['username'] ?? ''));
                 $password = $_POST['password'] ?? '';
 
                 if ($username && $password) {
-                    $pdo = getDBConnection();
-                    $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :u LIMIT 1");
-                    $stmt->execute([':u' => $username]);
-                    $user = $stmt->fetch();
-
-                    if ($user && password_verify($password, $user['password'])) {
-                        rateLimitClear('admin_login_fail');
-                        securityLog('ADMIN_LOGIN_OK', 'user=' . $user['username']);
-                        session_regenerate_id(true);
-                        $_SESSION['admin_logged_in'] = true;
-                        $_SESSION['admin_user'] = $user['username'];
-                        $_SESSION['login_failed_attempts'] = 0;
-                        $_SESSION['last_failed_attempt'] = 0;
-                        header("Location: index.php");
-                        exit;
-                    } else {
+                    if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
                         $_SESSION['login_failed_attempts'] = ($_SESSION['login_failed_attempts'] ?? 0) + 1;
                         $_SESSION['last_failed_attempt'] = time();
                         rateLimitRecord('admin_login_fail');
-                        securityLog('ADMIN_LOGIN_FAIL', 'user=' . $username);
-                        usleep(800000); // slow down password-guessing bots
+                        securityLog('ADMIN_LOGIN_INVALID_USERNAME', 'user=' . substr($username, 0, 50));
+                        usleep(800000);
                         $error = "Invalid username or password credentials.";
+                    } else {
+                        $pdo = getDBConnection();
+                        ensureAdminUsersSchema($pdo);
+                        $stmt = $pdo->prepare("SELECT id, username, full_name, password, role, status, permitted_modules FROM users WHERE username = :u LIMIT 1");
+                        $stmt->execute([':u' => $username]);
+                        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                        if ($user && password_verify($password, $user['password'])) {
+                            if (($user['status'] ?? 'active') !== 'active') {
+                                securityLog('ADMIN_LOGIN_SUSPENDED', 'user=' . $user['username']);
+                                $error = "Your account is currently suspended. Please contact the Super Admin.";
+                            } else {
+                                rateLimitClear('admin_login_fail');
+                                securityLog('ADMIN_LOGIN_OK', 'user=' . $user['username'] . ' role=' . ($user['role'] ?? 'super_admin'));
+                                session_regenerate_id(true);
+                                $_SESSION['admin_logged_in'] = true;
+                                $_SESSION['admin_user_id'] = (int)$user['id'];
+                                $_SESSION['admin_user'] = $user['username'];
+                                $_SESSION['admin_role'] = $user['role'] ?: 'super_admin';
+                                $_SESSION['admin_full_name'] = $user['full_name'] ?: $user['username'];
+                                $decodedMods = !empty($user['permitted_modules']) ? json_decode($user['permitted_modules'], true) : null;
+                                $_SESSION['admin_permitted_modules'] = is_array($decodedMods) ? $decodedMods : null;
+                                $_SESSION['login_failed_attempts'] = 0;
+                                $_SESSION['last_failed_attempt'] = 0;
+                                try {
+                                    $upd = $pdo->prepare("UPDATE users SET last_login_at = CURRENT_TIMESTAMP, last_login_ip = :ip WHERE id = :id");
+                                    $upd->execute([':ip' => getClientIpAddress(), ':id' => (int)$user['id']]);
+                                } catch (Exception $e) {}
+                                header("Location: index.php");
+                                exit;
+                            }
+                        } else {
+                            $_SESSION['login_failed_attempts'] = ($_SESSION['login_failed_attempts'] ?? 0) + 1;
+                            $_SESSION['last_failed_attempt'] = time();
+                            rateLimitRecord('admin_login_fail');
+                            securityLog('ADMIN_LOGIN_FAIL', 'user=' . $username);
+                            usleep(800000); // slow down password-guessing bots
+                            $error = "Invalid username or password credentials.";
+                        }
                     }
                 } else {
                     $error = "Please fill in both username and password.";

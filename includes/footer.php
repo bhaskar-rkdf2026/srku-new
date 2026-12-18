@@ -407,19 +407,19 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
 </div>
 
 <!-- ═══════════════════════════════════════════════════════
-     MODAL: MOBILE QUICK PORTALS & STUDENT LOGIN DROPDOWN
+     MODAL: MOBILE QUICK PORTALS & STUDENT LOGIN
 ═══════════════════════════════════════════════════════ -->
 <div class="modal fade" id="mobileQuickPortalsModal" tabindex="-1" aria-labelledby="mobileQuickPortalsLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content text-white rounded-4 shadow-lg" style="background:#0b132b; border:2px solid #f59e0b;">
-            <div class="modal-header border-bottom border-secondary py-3 px-4">
+        <div class="modal-content rounded-4 shadow-lg overflow-hidden" style="border:2px solid #7a0b0d;">
+            <div class="modal-header text-white border-0 py-3 px-4" style="background:linear-gradient(135deg, #7a0b0d 0%, #5c0809 100%);">
                 <h6 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0" id="mobileQuickPortalsLabel">
-                    <i class="fas fa-th text-warning"></i>
+                    <i class="fas fa-th" style="color:#e5a93b;"></i>
                     <span>Quick Portals &amp; Links</span>
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-3 p-sm-4">
+            <div class="modal-body p-3 p-sm-4" style="background:#f8f9fc;">
                 <?php
                 $mobErpLinks = function_exists('getErpLinks') ? getErpLinks() : [];
                 $mobTopLinks = function_exists('getTopbarLinks') ? getTopbarLinks() : [];
@@ -432,8 +432,8 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
                     return $u;
                 };
                 ?>
-                <div class="text-warning fw-bold small text-uppercase mb-2 d-flex align-items-center gap-2" style="letter-spacing:0.6px; font-size:0.76rem;">
-                    <i class="fas fa-graduation-cap"></i>
+                <div class="fw-bold small text-uppercase mb-2 d-flex align-items-center gap-2" style="color:#7a0b0d; letter-spacing:0.6px; font-size:0.76rem;">
+                    <i class="fas fa-graduation-cap" style="color:#e5a93b;"></i>
                     <span>Student &amp; Staff Logins</span>
                 </div>
                 <div class="d-flex flex-column gap-2 mb-4">
@@ -442,33 +442,46 @@ $enableBackToTop = getSetting('enable_back_to_top', '1');
                         $eTarget = !empty($erp['target']) ? $erp['target'] : '_blank';
                         $eIcon = !empty($erp['icon']) ? $erp['icon'] : 'fas fa-user-shield';
                     ?>
-                    <a href="<?php echo sanitize($eUrl); ?>" target="<?php echo sanitize($eTarget); ?>" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none text-white fw-semibold small" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);">
-                        <i class="<?php echo sanitize($eIcon); ?> text-warning" style="width:18px; text-align:center;"></i>
-                        <span><?php echo sanitize($erp['label'] ?? ''); ?></span>
+                    <a href="<?php echo sanitize($eUrl); ?>" target="<?php echo sanitize($eTarget); ?>" class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3 text-decoration-none fw-semibold small bg-white shadow-sm" style="color:#0e1f45; border:1px solid #e2e8f0;">
+                        <span class="d-flex align-items-center gap-2">
+                            <i class="<?php echo sanitize($eIcon); ?>" style="color:#7a0b0d; width:18px; text-align:center;"></i>
+                            <span><?php echo sanitize($erp['label'] ?? ''); ?></span>
+                        </span>
+                        <i class="fas fa-chevron-right text-muted" style="font-size:0.7rem;"></i>
                     </a>
                     <?php endforeach; ?>
-                    <a href="<?php echo sanitize($mobWebmail); ?>" target="_blank" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none text-white fw-semibold small" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);">
-                        <i class="fas fa-envelope-open-text text-warning" style="width:18px; text-align:center;"></i>
-                        <span>Official Web Mail</span>
+                    <a href="<?php echo sanitize($mobWebmail); ?>" target="_blank" class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3 text-decoration-none fw-semibold small bg-white shadow-sm" style="color:#0e1f45; border:1px solid #e2e8f0;">
+                        <span class="d-flex align-items-center gap-2">
+                            <i class="fas fa-envelope-open-text" style="color:#7a0b0d; width:18px; text-align:center;"></i>
+                            <span>Official Web Mail</span>
+                        </span>
+                        <i class="fas fa-chevron-right text-muted" style="font-size:0.7rem;"></i>
                     </a>
                 </div>
 
-                <div class="text-warning fw-bold small text-uppercase mb-2 d-flex align-items-center gap-2" style="letter-spacing:0.6px; font-size:0.76rem;">
-                    <i class="fas fa-university"></i>
+                <div class="fw-bold small text-uppercase mb-2 d-flex align-items-center gap-2" style="color:#7a0b0d; letter-spacing:0.6px; font-size:0.76rem;">
+                    <i class="fas fa-university" style="color:#e5a93b;"></i>
                     <span>Quick University Services</span>
                 </div>
                 <div class="d-flex flex-column gap-2">
                     <?php foreach ($mobTopLinks as $tbl):
                         $tbUrl = $mobResolve($tbl['url'] ?? '');
                         $tbTarget = !empty($tbl['target']) ? $tbl['target'] : '_self';
-                        $tbIcon = !empty($tbl['icon']) ? $tbl['icon'] : 'fas fa-link text-warning';
+                        $tbIcon = !empty($tbl['icon']) ? $tbl['icon'] : 'fas fa-link';
                     ?>
-                    <a href="<?php echo sanitize($tbUrl); ?>" target="<?php echo sanitize($tbTarget); ?>" class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none text-white fw-semibold small" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);">
-                        <i class="<?php echo sanitize($tbIcon); ?>" style="width:18px; text-align:center;"></i>
-                        <span><?php echo sanitize($tbl['label'] ?? ''); ?></span>
+                    <a href="<?php echo sanitize($tbUrl); ?>" target="<?php echo sanitize($tbTarget); ?>" class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3 text-decoration-none fw-semibold small bg-white shadow-sm" style="color:#0e1f45; border:1px solid #e2e8f0;">
+                        <span class="d-flex align-items-center gap-2">
+                            <i class="<?php echo sanitize($tbIcon); ?>" style="color:#7a0b0d; width:18px; text-align:center;"></i>
+                            <span><?php echo sanitize($tbl['label'] ?? ''); ?></span>
+                        </span>
+                        <i class="fas fa-chevron-right text-muted" style="font-size:0.7rem;"></i>
                     </a>
                     <?php endforeach; ?>
                 </div>
+            </div>
+            <div class="modal-footer bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                <small class="text-muted"><i class="fas fa-university me-1" style="color:#7a0b0d;"></i> SRK University, Bhopal</small>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>

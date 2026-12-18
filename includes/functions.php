@@ -1353,6 +1353,182 @@ function getHomeGalleryImages($limit = 10) {
     return getGalleryImages('Campus', $limit);
 }
 
+// ============================================================================
+// ADMIN ROLE-BASED ACCESS CONTROL (RBAC) & USER SCHEMA
+// ============================================================================
+function ensureAdminUsersSchema(PDO $pdo) {
+    static $checked = false;
+    if ($checked) return;
+    $checked = true;
+
+    $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($driver === 'sqlite') {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username VARCHAR(60) NOT NULL UNIQUE,
+            full_name VARCHAR(120) NULL,
+            email VARCHAR(191) NULL,
+            password VARCHAR(255) NOT NULL,
+            role VARCHAR(40) NOT NULL DEFAULT 'super_admin',
+            status VARCHAR(20) NOT NULL DEFAULT 'active',
+            permitted_modules TEXT NULL,
+            last_login_at DATETIME NULL,
+            last_login_ip VARCHAR(45) NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )");
+        $cols = $pdo->query("PRAGMA table_info(users)")->fetchAll(PDO::FETCH_COLUMN, 1);
+    } else {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            username VARCHAR(60) NOT NULL UNIQUE,
+            full_name VARCHAR(120) NULL,
+            email VARCHAR(191) NULL,
+            password VARCHAR(255) NOT NULL,
+            role VARCHAR(40) NOT NULL DEFAULT 'super_admin',
+            status VARCHAR(20) NOT NULL DEFAULT 'active',
+            permitted_modules TEXT NULL,
+            last_login_at DATETIME NULL,
+            last_login_ip VARCHAR(45) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $cols = $pdo->query("SHOW COLUMNS FROM users")->fetchAll(PDO::FETCH_COLUMN, 0);
+    }
+
+    $needed = [
+        'full_name'         => "VARCHAR(120) NULL",
+        'email'             => "VARCHAR(191) NULL",
+        'role'              => "VARCHAR(40) NOT NULL DEFAULT 'super_admin'",
+        'status'            => "VARCHAR(20) NOT NULL DEFAULT 'active'",
+        'permitted_modules' => "TEXT NULL",
+        'last_login_at'     => "DATETIME NULL",
+        'last_login_ip'     => "VARCHAR(45) NULL",
+    ];
+    foreach ($needed as $col => $def) {
+        if (!in_array($col, $cols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN `$col` $def");
+        }
+    }
+    $pdo->exec("UPDATE users SET role = 'super_admin' WHERE role IS NULL OR role = ''");
+    $pdo->exec("UPDATE users SET status = 'active' WHERE status IS NULL OR status = ''");
+}
+
+function getAdminModulesDefinition() {
+    return [
+        'homepage'       => ['label' => 'Homepage Sections',         'icon' => 'fas fa-home text-warning',            'pages' => ['manage_homepage.php']],
+        'departments'    => ['label' => 'Constituent Units',         'icon' => 'fas fa-sitemap text-primary',         'pages' => ['manage_departments.php']],
+        'courses'        => ['label' => 'Courses & Programs',        'icon' => 'fas fa-graduation-cap text-danger',   'pages' => ['manage_courses.php']],
+        'timetables'     => ['label' => 'Exam Time Tables',          'icon' => 'fas fa-calendar-alt text-danger',     'pages' => ['manage_timetables.php']],
+        'syllabus'       => ['label' => 'Syllabus & Schemes',        'icon' => 'fas fa-book-reader text-warning',     'pages' => ['manage_syllabus.php']],
+        'documents'      => ['label' => 'Statutory Documents',       'icon' => 'fas fa-file-pdf text-danger',         'pages' => ['manage_documents.php']],
+        'board'          => ['label' => 'Board of Management',       'icon' => 'fas fa-users-cog text-warning',       'pages' => ['manage_board.php']],
+        'faculty'        => ['label' => 'Faculty Directory',         'icon' => 'fas fa-chalkboard-teacher text-info',  'pages' => ['manage_faculty.php']],
+        'facilities'     => ['label' => 'Campus Facilities',         'icon' => 'fas fa-building text-info',           'pages' => ['manage_facilities.php']],
+        'accreditations' => ['label' => 'Accreditations & Approvals','icon' => 'fas fa-certificate text-danger',      'pages' => ['manage_accreditations.php']],
+        'placements'     => ['label' => 'Placement Partners',        'icon' => 'fas fa-handshake text-success',       'pages' => ['manage_placements.php']],
+        'incubation'     => ['label' => 'Incubation Centre',         'icon' => 'fas fa-lightbulb text-warning',       'pages' => ['manage_incubation.php']],
+        'news_blogs'     => ['label' => 'Blogs, News & Notices',     'icon' => 'fas fa-bullhorn text-danger',         'pages' => ['manage_blogs.php', 'manage_news.php']],
+        'gallery'        => ['label' => 'Photo Gallery',             'icon' => 'fas fa-images text-danger',           'pages' => ['manage_gallery.php']],
+        'enquiries'      => ['label' => 'Admissions & Enquiries',    'icon' => 'fas fa-user-graduate text-success',   'pages' => ['manage_enquiries.php']],
+        'pages'          => ['label' => 'Pages & Institutional Ed.', 'icon' => 'fas fa-file-alt text-info',           'pages' => ['manage_pages.php', 'manage_page_contents.php']],
+        'seo'            => ['label' => 'SEO & Meta Manager',        'icon' => 'fas fa-search-dollar text-warning',   'pages' => ['manage_seo.php', 'seo.php']],
+        'header_footer'  => ['label' => 'Header & Footer',           'icon' => 'fas fa-heading text-primary',         'pages' => ['manage_header_footer.php']],
+        'media'          => ['label' => 'Media Library',             'icon' => 'fas fa-photo-video text-info',        'pages' => ['manage_media.php', 'media_api.php', 'media_modal.php']],
+        'settings'       => ['label' => 'Global Settings',           'icon' => 'fas fa-cog text-secondary',           'pages' => ['manage_settings.php']],
+        'dbsync'         => ['label' => 'DB Sync & Health',          'icon' => 'fas fa-database text-warning',        'pages' => ['manage_dbsync.php']],
+        'users'          => ['label' => 'Users & Roles',             'icon' => 'fas fa-users-cog text-danger',        'pages' => ['manage_users.php']],
+    ];
+}
+
+function getAdminRolesDefinition() {
+    $allModKeys = array_keys(getAdminModulesDefinition());
+    return [
+        'super_admin' => [
+            'label' => 'Super Admin',
+            'badge' => 'bg-danger text-white',
+            'desc'  => 'Full access to all CMS modules, settings, DB sync, and user/role management.',
+            'default_modules' => $allModKeys,
+            'pages' => ['*'],
+        ],
+        'content_editor' => [
+            'label' => 'Content & Academics Editor',
+            'badge' => 'bg-primary text-white',
+            'desc'  => 'Manage homepage, pages, departments, courses, syllabus, timetables, documents, faculty, blogs, news & gallery.',
+            'default_modules' => ['homepage', 'departments', 'courses', 'timetables', 'syllabus', 'documents', 'board', 'faculty', 'facilities', 'accreditations', 'placements', 'incubation', 'news_blogs', 'gallery', 'pages', 'media', 'seo'],
+            'pages' => [
+                'index.php', 'logout.php', 'media_api.php', 'media_modal.php',
+                'manage_homepage.php', 'manage_departments.php', 'manage_courses.php',
+                'manage_timetables.php', 'manage_syllabus.php', 'manage_documents.php',
+                'manage_board.php', 'manage_faculty.php', 'manage_facilities.php',
+                'manage_accreditations.php', 'manage_placements.php', 'manage_incubation.php',
+                'manage_blogs.php', 'manage_news.php', 'manage_gallery.php',
+                'manage_pages.php', 'manage_page_contents.php', 'manage_media.php',
+                'manage_seo.php', 'seo.php',
+            ],
+        ],
+        'admission_officer' => [
+            'label' => 'Admissions & Enquiries Officer',
+            'badge' => 'bg-success text-white',
+            'desc'  => 'View and manage student admission enquiries, grievances, courses & constituent units.',
+            'default_modules' => ['enquiries', 'courses', 'departments'],
+            'pages' => [
+                'index.php', 'logout.php',
+                'manage_enquiries.php', 'manage_courses.php', 'manage_departments.php',
+            ],
+        ],
+        'seo_manager' => [
+            'label' => 'SEO & Media Manager',
+            'badge' => 'bg-warning text-dark',
+            'desc'  => 'Manage SEO metadata, schema, blogs, news notices, and media library.',
+            'default_modules' => ['seo', 'news_blogs', 'media'],
+            'pages' => [
+                'index.php', 'logout.php', 'media_api.php', 'media_modal.php',
+                'manage_seo.php', 'seo.php', 'manage_blogs.php', 'manage_news.php', 'manage_media.php',
+            ],
+        ],
+    ];
+}
+
+function getCurrentAdminRole() {
+    $role = $_SESSION['admin_role'] ?? 'super_admin';
+    $roles = getAdminRolesDefinition();
+    return isset($roles[$role]) ? $role : 'content_editor';
+}
+
+function adminCanAccess($pageName = null) {
+    $page = basename((string)($pageName ?? ($_SERVER['PHP_SELF'] ?? 'index.php')));
+    $role = getCurrentAdminRole();
+    $roles = getAdminRolesDefinition();
+    $allowed = $roles[$role]['pages'] ?? [];
+    if (in_array('*', $allowed, true)) {
+        return true;
+    }
+    if (in_array($page, ['index.php', 'logout.php'], true)) {
+        return true;
+    }
+    // Check custom per-user permitted_modules if assigned
+    $customMods = $_SESSION['admin_permitted_modules'] ?? null;
+    if (is_array($customMods) && count($customMods) > 0) {
+        $modsDef = getAdminModulesDefinition();
+        foreach ($customMods as $mKey) {
+            if (isset($modsDef[$mKey]) && in_array($page, $modsDef[$mKey]['pages'], true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return in_array($page, $allowed, true);
+}
+
+function requireAdminRole(array $allowedRoles) {
+    $role = getCurrentAdminRole();
+    if (!in_array($role, $allowedRoles, true)) {
+        http_response_code(403);
+        setFlashMsg('danger', 'Access Denied: Your role does not have permission to access that section.');
+        header("Location: " . BASE_URL . "admin/index.php");
+        exit;
+    }
+}
+
 // Admin session status check
 function isAdminLoggedIn() {
     if (session_status() === PHP_SESSION_NONE) {
@@ -1369,11 +1545,34 @@ function isAdminLoggedIn() {
     return isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true;
 }
 
-// Admin session security check + global Admin CSRF enforcement
+// Admin session security check + live DB role/status sync + global Admin CSRF & RBAC enforcement
 function checkAdminLogin() {
     if (!isAdminLoggedIn()) {
         header("Location: " . BASE_URL . "admin/srku-portal-auth.php");
         exit;
+    }
+
+    // Re-verify user status & role from DB on each request (revokes suspended users immediately)
+    try {
+        $pdo = getDBConnection();
+        ensureAdminUsersSchema($pdo);
+        $uName = $_SESSION['admin_user'] ?? '';
+        $stmt = $pdo->prepare("SELECT id, username, full_name, role, status, permitted_modules FROM users WHERE username = :u LIMIT 1");
+        $stmt->execute([':u' => $uName]);
+        $dbUser = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$dbUser || ($dbUser['status'] ?? 'active') !== 'active') {
+            $_SESSION = [];
+            session_destroy();
+            header("Location: " . BASE_URL . "admin/srku-portal-auth.php?err=suspended");
+            exit;
+        }
+        $_SESSION['admin_user_id'] = (int)$dbUser['id'];
+        $_SESSION['admin_role'] = $dbUser['role'] ?: 'super_admin';
+        $_SESSION['admin_full_name'] = $dbUser['full_name'] ?: $dbUser['username'];
+        $decodedMods = !empty($dbUser['permitted_modules']) ? json_decode($dbUser['permitted_modules'], true) : null;
+        $_SESSION['admin_permitted_modules'] = is_array($decodedMods) ? $decodedMods : null;
+    } catch (Exception $e) {
+        // Keep session if DB check temporarily unavailable
     }
 
     $isPost = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST');
@@ -1383,6 +1582,14 @@ function checkAdminLogin() {
     if ($isPost || $isStateChangingGet) {
         $redirectBack = basename($_SERVER['PHP_SELF'] ?? 'index.php');
         requireCsrfToken($redirectBack);
+    }
+
+    $currentPage = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+    if (!adminCanAccess($currentPage)) {
+        http_response_code(403);
+        setFlashMsg('danger', 'Access Denied: Your role (' . (getAdminRolesDefinition()[getCurrentAdminRole()]['label'] ?? getCurrentAdminRole()) . ') does not have permission to access ' . $currentPage . '.');
+        header("Location: " . BASE_URL . "admin/index.php");
+        exit;
     }
 }
 

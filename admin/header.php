@@ -113,6 +113,7 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
             </a>
 
             <!-- HOMEPAGE MANAGEMENT SUB-MENU -->
+            <?php if (adminCanAccess('manage_homepage.php')): ?>
             <div class="sidebar-heading">Homepage Controls</div>
             <a href="manage_homepage.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_homepage.php' ? 'active' : ''; ?>">
                 <i class="fas fa-home text-warning"></i> Homepage Sections
@@ -140,6 +141,7 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
                     <i class="fas fa-graduation-cap text-success"></i> Student Life &amp; Video
                 </a>
             </div>
+            <?php endif; ?>
 
             <!-- ACADEMICS & DEPARTMENTS -->
             <div class="sidebar-heading">Academics &amp; Content</div>
@@ -174,48 +176,76 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
                 $documentsCountBadge = 81;
             }
             ?>
+            <?php if (adminCanAccess('manage_departments.php')): ?>
             <a href="manage_departments.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_departments.php' ? 'active' : ''; ?>">
                 <i class="fas fa-sitemap"></i> Constituent Units (<?php echo $deptsCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_courses.php')): ?>
             <a href="manage_courses.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_courses.php' ? 'active' : ''; ?>">
                 <i class="fas fa-graduation-cap"></i> Courses &amp; Programs
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_timetables.php')): ?>
             <a href="manage_timetables.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_timetables.php' ? 'active' : ''; ?>">
                 <i class="fas fa-calendar-alt text-danger"></i> Exam Time Tables (<?php echo $timetablesCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_syllabus.php')): ?>
             <a href="manage_syllabus.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_syllabus.php' ? 'active' : ''; ?>">
                 <i class="fas fa-book-reader text-warning"></i> Syllabus &amp; Schemes (<?php echo $syllabusCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_documents.php')): ?>
             <a href="manage_documents.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_documents.php' ? 'active' : ''; ?>">
                 <i class="fas fa-file-pdf text-danger"></i> Statutory Documents (<?php echo $documentsCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_board.php')): ?>
             <a href="manage_board.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_board.php' ? 'active' : ''; ?>">
                 <i class="fas fa-users-cog text-warning"></i> Board of Management (<?php echo $boardCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_faculty.php')): ?>
             <a href="manage_faculty.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_faculty.php' ? 'active' : ''; ?>">
                 <i class="fas fa-chalkboard-teacher"></i> Faculty Directory (<?php echo number_format($facultyCountBadge ?: 1074); ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_facilities.php')): ?>
             <a href="manage_facilities.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_facilities.php' ? 'active' : ''; ?>">
                 <i class="fas fa-building text-info"></i> Campus Facilities (<?php echo $facilitiesCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_accreditations.php')): ?>
             <a href="manage_accreditations.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_accreditations.php' ? 'active' : ''; ?>">
                 <i class="fas fa-certificate text-danger"></i> Accreditations &amp; Approvals (<?php echo $accreditationsCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_placements.php')): ?>
             <a href="manage_placements.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_placements.php' ? 'active' : ''; ?>">
                 <i class="fas fa-handshake text-success"></i> Placement Partners (<?php echo $placementsCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_incubation.php')): ?>
             <a href="manage_incubation.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_incubation.php' ? 'active' : ''; ?>">
                 <i class="fas fa-lightbulb text-warning"></i> Incubation Centre (<?php echo $incubationCountBadge; ?>)
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_blogs.php')): ?>
             <a href="manage_blogs.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_blogs.php' ? 'active' : ''; ?>">
                 <i class="fas fa-newspaper"></i> Blogs &amp; Articles
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_news.php')): ?>
             <a href="manage_news.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_news.php' ? 'active' : ''; ?>">
                 <i class="fas fa-bullhorn"></i> News &amp; Notices
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_gallery.php')): ?>
             <a href="manage_gallery.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_gallery.php' ? 'active' : ''; ?>">
                 <i class="fas fa-images text-danger"></i> Photo Gallery (<?php echo $galleryCountBadge; ?>)
             </a>
+            <?php endif; ?>
 
             <!-- ADMISSIONS & SETTINGS -->
             <div class="sidebar-heading">Portal System</div>
@@ -225,15 +255,20 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
                 $newLeadsBadge = (int)$dbConn->query("SELECT COUNT(*) FROM enquiries WHERE status = 'New' OR status IS NULL")->fetchColumn();
             } catch(Exception $e) { $newLeadsBadge = 0; }
             ?>
+            <?php if (adminCanAccess('manage_enquiries.php')): ?>
             <a href="manage_enquiries.php" class="sidebar-nav-link d-flex align-items-center justify-content-between <?php echo $currentAdminPage == 'manage_enquiries.php' ? 'active' : ''; ?>">
                 <div><i class="fas fa-user-graduate me-2"></i> Admissions &amp; Enquiries</div>
                 <?php if ($newLeadsBadge > 0): ?>
                     <span class="badge bg-warning text-dark fw-bold rounded-pill" style="font-size: 0.7rem;"><?php echo $newLeadsBadge; ?></span>
                 <?php endif; ?>
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_pages.php')): ?>
             <a href="manage_pages.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_pages.php' ? 'active' : ''; ?>">
                 <i class="fas fa-file-alt text-info"></i> All Custom Pages
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_page_contents.php')): ?>
             <a href="manage_page_contents.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_page_contents.php' ? 'active' : ''; ?>">
                 <i class="fas fa-edit text-success"></i> Institutional Pages Editor
             </a>
@@ -260,15 +295,23 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
                     <i class="fas fa-bed text-secondary"></i> Hostels Living
                 </a>
             </div>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_seo.php')): ?>
             <a href="manage_seo.php" class="sidebar-nav-link <?php echo ($currentAdminPage == 'manage_seo.php' || $currentAdminPage == 'seo.php') ? 'active' : ''; ?>">
                 <i class="fas fa-search-dollar text-warning"></i> SEO &amp; Meta Manager
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_header_footer.php')): ?>
             <a href="manage_header_footer.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_header_footer.php' ? 'active' : ''; ?>">
                 <i class="fas fa-heading"></i> Header &amp; Footer
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_media.php')): ?>
             <a href="manage_media.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_media.php' ? 'active' : ''; ?>">
                 <i class="fas fa-photo-video"></i> Media Library
             </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_settings.php')): ?>
             <a href="manage_settings.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_settings.php' ? 'active' : ''; ?>">
                 <i class="fas fa-cog"></i> Global Settings
             </a>
@@ -283,9 +326,17 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
                     <i class="fas fa-poll text-warning"></i> Feedback Forms
                 </a>
             </div>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_users.php')): ?>
+            <a href="manage_users.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_users.php' ? 'active' : ''; ?>">
+                <i class="fas fa-users-cog text-danger"></i> Users &amp; Roles
+            </a>
+            <?php endif; ?>
+            <?php if (adminCanAccess('manage_dbsync.php')): ?>
             <a href="manage_dbsync.php" class="sidebar-nav-link <?php echo $currentAdminPage == 'manage_dbsync.php' ? 'active' : ''; ?>">
                 <i class="fas fa-database text-warning"></i> DB Sync &amp; Health
             </a>
+            <?php endif; ?>
             <a href="<?php echo BASE_URL; ?>" target="_blank" class="sidebar-nav-link">
                 <i class="fas fa-external-link-alt"></i> Live Website
             </a>
@@ -302,15 +353,24 @@ $currentAdminPage = basename($_SERVER['PHP_SELF']);
                 <button class="admin-sidebar-toggle-btn" id="adminSidebarToggle" aria-label="Open Navigation">
                     <i class="fas fa-bars"></i>
                 </button>
+                <?php
+                $currRoleKey = getCurrentAdminRole();
+                $currRoleMeta = getAdminRolesDefinition()[$currRoleKey] ?? ['label' => 'Admin', 'badge' => 'bg-secondary text-white'];
+                ?>
                 <div>
-                    <h4 class="fw-bold mb-0 text-navy">Welcome, <?php echo sanitize($_SESSION['admin_user'] ?? 'Admin'); ?></h4>
+                    <h4 class="fw-bold mb-0 text-navy d-flex align-items-center gap-2 flex-wrap">
+                        <span>Welcome, <?php echo sanitize($_SESSION['admin_full_name'] ?? $_SESSION['admin_user'] ?? 'Admin'); ?></span>
+                        <span class="badge <?php echo $currRoleMeta['badge']; ?> rounded-pill" style="font-size:0.68rem;"><?php echo sanitize($currRoleMeta['label']); ?></span>
+                    </h4>
                     <small class="text-muted">Manage university content, courses, admissions &amp; settings dynamically.</small>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <?php if (adminCanAccess('manage_dbsync.php')): ?>
                 <a href="manage_dbsync.php" class="btn btn-sm btn-warning fw-bold text-dark px-2 px-md-3 shadow-sm rounded-pill d-inline-flex align-items-center gap-1">
                     <i class="fas fa-sync-alt fa-spin-hover text-danger"></i> <span>1-Click DB Sync</span>
                 </a>
+                <?php endif; ?>
                 <a href="<?php echo BASE_URL; ?>" target="_blank" class="btn btn-sm btn-danger px-2 px-md-3">
                     <i class="fas fa-globe me-1"></i> <span class="d-none d-sm-inline">View Live Site</span>
                 </a>

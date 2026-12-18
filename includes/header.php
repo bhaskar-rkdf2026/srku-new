@@ -231,10 +231,26 @@ $resolveTopUrl = function ($rawUrl) {
             </div>
         </div>
 
-        <!-- Mobile / Tablet Top Bar (Quick Links & Student Login Dropdown Modal Trigger) -->
+        <!-- Mobile / Tablet Top Bar (Quick Links & Student Login) -->
+        <style>
+            .srku-mobile-quicklinks-btn {
+                color: #ffffff !important;
+                background: rgba(92, 8, 9, 0.75) !important;
+                border: 1px solid rgba(229, 169, 59, 0.75) !important;
+                font-size: 11px;
+                transition: all 0.2s ease;
+            }
+            .srku-mobile-quicklinks-btn:hover,
+            .srku-mobile-quicklinks-btn:focus,
+            .srku-mobile-quicklinks-btn:active {
+                color: #e5a93b !important;
+                background: #5c0809 !important;
+                border-color: #e5a93b !important;
+            }
+        </style>
         <div class="d-flex d-lg-none justify-content-between align-items-center gap-2 py-1">
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2 d-inline-flex align-items-center gap-1 fw-semibold" data-bs-toggle="modal" data-bs-target="#mobileQuickPortalsModal" style="font-size:11px; border-color:rgba(245,158,11,0.7); background:rgba(11,19,43,0.45);">
+                <button type="button" class="btn btn-sm srku-mobile-quicklinks-btn py-1 px-2 d-inline-flex align-items-center gap-1 fw-semibold" data-bs-toggle="modal" data-bs-target="#mobileQuickPortalsModal">
                     <i class="fas fa-th text-warning"></i>
                     <span>Quick Links</span>
                     <i class="fas fa-chevron-down" style="font-size:9px;"></i>
